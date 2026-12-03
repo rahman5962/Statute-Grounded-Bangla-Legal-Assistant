@@ -148,9 +148,10 @@ def main_test() -> int:
         frontend = session.get(BASE_URL, timeout=30)
         check(
             frontend.status_code == 200
-            and "NotebookLM Mode" in frontend.text
-            and "Step-by-Step Legal Roadmap" in frontend.text,
-            "Updated frontend is served with the PDF workspace and roadmap",
+            and "PDF-ভিত্তিক আইনি সহায়তা" in frontend.text
+            and "PDF-এর তথ্যকে প্রাসঙ্গিক আইনের সঙ্গে মিলিয়ে বিশ্লেষণ করুন"
+            in frontend.text,
+            "Updated frontend is served with the PDF legal-analysis workspace",
             f"HTTP {frontend.status_code}",
         )
         greeting = session.post(

@@ -1,0 +1,104 @@
+%PDF-1.3
+%‚„œ”
+1 0 obj
+<<
+/Producer (pypdf)
+/Title (FICTIONAL ONLINE FRAUD INCIDENT REPORT)
+/Subject (Synthetic fictional PDF QA test evidence)
+/Creator (Local project test fixture generator)
+>>
+endobj
+2 0 obj
+<<
+/Type /Pages
+/Count 1
+/Kids [ 4 0 R ]
+>>
+endobj
+3 0 obj
+<<
+/Type /Catalog
+/Pages 2 0 R
+>>
+endobj
+4 0 obj
+<<
+/Type /Page
+/Resources <<
+/Font <<
+/F1 5 0 R
+>>
+>>
+/MediaBox [ 0.0 0.0 612 792 ]
+/Parent 2 0 R
+/Contents 6 0 R
+>>
+endobj
+5 0 obj
+<<
+/Type /Font
+/Subtype /Type1
+/BaseFont /Helvetica
+>>
+endobj
+6 0 obj
+<<
+/Length 1158
+>>
+stream
+BT
+/F1 11 Tf
+50 750 Td
+15 TL
+(FICTIONAL ONLINE FRAUD INCIDENT REPORT) Tj
+T*
+(SYNTHETIC TEST EVIDENCE - NOT A REAL PERSON, ACCOUNT, OR LEGAL RECORD) Tj
+T*
+(Case reference: TEST-CYBER-003) Tj
+T*
+(Incident date: 18 November 2026) Tj
+T*
+(The account holder received a message from someone impersonating customer support.) Tj
+T*
+(The message asked the account holder to verify a mobile-wallet account.) Tj
+T*
+(After the exchange, the account holder received an alert for an unfamiliar login.) Tj
+T*
+(An unauthorized BDT 12,000 transfer then appeared in the wallet history.) Tj
+T*
+(Transaction reference: TEST-TRX-XXXX \(fictional\)) Tj
+T*
+(The wallet provider was contacted and a support complaint was filed.) Tj
+T*
+(Screenshots, the provider complaint number, and the transaction record are) Tj
+T*
+(available.) Tj
+T*
+(The account holder changed the password and enabled additional account protection.) Tj
+T*
+(The document does not identify who accessed the account or where the money went.) Tj
+T*
+(No real web address, password, phone number, or account credential is included.) Tj
+T*
+(Use only these stated facts; do not infer the identity of the sender.) Tj
+ET
+endstream
+endobj
+xref
+0 7
+0000000000 65535 f 
+0000000015 00000 n 
+0000000202 00000 n 
+0000000261 00000 n 
+0000000310 00000 n 
+0000000442 00000 n 
+0000000512 00000 n 
+trailer
+<<
+/Size 7
+/Root 3 0 R
+/Info 1 0 R
+>>
+startxref
+1722
+%%EOF

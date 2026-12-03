@@ -1,0 +1,102 @@
+%PDF-1.3
+%‚„œ”
+1 0 obj
+<<
+/Producer (pypdf)
+/Title (FICTIONAL ONLINE ORDER AND CONSUMER COMPLAINT)
+/Subject (Synthetic fictional PDF QA test evidence)
+/Creator (Local project test fixture generator)
+>>
+endobj
+2 0 obj
+<<
+/Type /Pages
+/Count 1
+/Kids [ 4 0 R ]
+>>
+endobj
+3 0 obj
+<<
+/Type /Catalog
+/Pages 2 0 R
+>>
+endobj
+4 0 obj
+<<
+/Type /Page
+/Resources <<
+/Font <<
+/F1 5 0 R
+>>
+>>
+/MediaBox [ 0.0 0.0 612 792 ]
+/Parent 2 0 R
+/Contents 6 0 R
+>>
+endobj
+5 0 obj
+<<
+/Type /Font
+/Subtype /Type1
+/BaseFont /Helvetica
+>>
+endobj
+6 0 obj
+<<
+/Length 977
+>>
+stream
+BT
+/F1 11 Tf
+50 750 Td
+15 TL
+(FICTIONAL ONLINE ORDER AND CONSUMER COMPLAINT) Tj
+T*
+(SYNTHETIC TEST EVIDENCE - NOT A REAL PERSON, COMPANY, OR LEGAL RECORD) Tj
+T*
+(Case reference: TEST-CONS-002) Tj
+T*
+(Store: Example Online Shop) Tj
+T*
+(Order number: TEST-ORDER-002) Tj
+T*
+(Order date: 5 October 2026) Tj
+T*
+(Item: Wireless headphones, one-year warranty stated on the listing) Tj
+T*
+(Amount paid: BDT 8,500 in full by mobile wallet) Tj
+T*
+(The seller promised delivery within 3 working days, by 8 October 2026.) Tj
+T*
+(The product had not been delivered as of 12 November 2026.) Tj
+T*
+(The customer requested a refund on 9 November 2026.) Tj
+T*
+(The seller refused to return the money and stopped responding to messages.) Tj
+T*
+(A payment receipt, order confirmation, and seller messages are available.) Tj
+T*
+(No product was received, so no product packaging or warranty card is available.) Tj
+T*
+(Use only these stated facts; do not assume the seller's reason for delay.) Tj
+ET
+endstream
+endobj
+xref
+0 7
+0000000000 65535 f 
+0000000015 00000 n 
+0000000209 00000 n 
+0000000268 00000 n 
+0000000317 00000 n 
+0000000449 00000 n 
+0000000519 00000 n 
+trailer
+<<
+/Size 7
+/Root 3 0 R
+/Info 1 0 R
+>>
+startxref
+1547
+%%EOF

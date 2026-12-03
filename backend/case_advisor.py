@@ -11,6 +11,7 @@ PROCEDURE_TITLE_MARKERS = (
     "মামলা দায়ের",
     "অভিযোগ দায়ের",
     "অভিযোগ দায়ের",
+    "অভিযোগ",
     "শ্রম আদালতে দরখাস্ত",
     "মজুরী বিলম্বে পরিশোধের কারণে উত্থিত দাবী",
     "দেওয়ানী প্রতিকার",
@@ -20,6 +21,16 @@ UNPAID_WAGE_QUERY_MARKERS = (
     "বকেয়া মজুরি",
     "বকেয়া মজুরী",
     "বকেয়া বেতন",
+    "বেতন দিচ্ছে না",
+    "মজুরি দিচ্ছে না",
+    "মজুরী দিচ্ছে না",
+    "বেতন পাচ্ছি না",
+    "মজুরি পাচ্ছি না",
+    "মজুরী পাচ্ছি না",
+    "ওভারটাইমের টাকা না দিলে",
+    "ওভারটাইমের টাকা দেয়নি",
+    "ওভারটাইমের টাকা দেয়নি",
+    "overtime wages unpaid",
     "মজুরি আটকে",
     "মজুরী আটকে",
     "বেতন আটকে",
@@ -29,6 +40,12 @@ UNPAID_WAGE_QUERY_MARKERS = (
     "বেতন পরিশোধ হয়নি",
     "মজুরি পরিশোধ হয়নি",
     "মজুরী পরিশোধ হয়নি",
+    "salary had not been paid",
+    "salary has not been paid",
+    "salary was not paid",
+    "salary not paid",
+    "missing salary",
+    "not received salary",
     "unpaid wage",
     "unpaid wages",
     "unpaid salary",
@@ -37,10 +54,30 @@ UNPAID_WAGE_QUERY_MARKERS = (
 )
 TERMINATION_MARKERS = ("চাকরিচ্যুত", "বরখাস্ত", "termination", "dismissal")
 FINANCIAL_LOSS_MARKERS = (
-    "প্রতারণা", "লেনদেন", "অর্থ", "fraud", "scam", "transaction",
+    "প্রতারণা", "লেনদেন", "অর্থ", "টাকা চুরি", "ওটিপি", "otp",
+    "বিকাশ", "নগদ", "fraud", "scam", "transaction",
 )
 ACCOUNT_ACCESS_MARKERS = (
-    "হ্যাক", "অননুমোদিত প্রবেশ", "আইডি", "account hacked", "unauthorized access",
+    "হ্যাক", "অননুমোদিত প্রবেশ", "আইডি", "অ্যাকাউন্ট", "account hacked",
+    "unauthorized access",
+)
+NON_DELIVERY_MARKERS = (
+    "not been delivered",
+    "not delivered",
+    "undelivered",
+    "delivery not received",
+    "promised delivery",
+    "refused to return",
+    "refund refused",
+    "পণ্য সরবরাহ করেনি",
+    "পণ্য সরবরাহ করা হয়নি",
+    "পণ্য সরবরাহ করা হয়নি",
+    "পণ্য পৌঁছায়নি",
+    "পণ্য পৌঁছায়নি",
+    "যোগাযোগ বন্ধ",
+    "কথা বলা বন্ধ",
+    "ডেলিভারি দেয়নি",
+    "ডেলিভারি দেয়নি",
 )
 
 
@@ -159,6 +196,15 @@ def _required_documents(domain: str, query: str) -> list[str]:
             )
         return documents
     if domain == "consumer_rights":
+        if any(
+            _has_marker(normalized_query, marker)
+            for marker in NON_DELIVERY_MARKERS
+        ):
+            return [
+                "অর্ডার/ইনভয়েস, পণ্যের বিবরণ এবং অগ্রিম পেমেন্ট বা লেনদেনের রেকর্ড।",
+                "প্রতিশ্রুত ডেলিভারির তারিখ, অর্ডার স্ট্যাটাস ও কুরিয়ার ট্র্যাকিং, যদি থাকে।",
+                "বিক্রেতার সঙ্গে যোগাযোগ, রিফান্ড চাওয়া এবং প্রত্যাখ্যানের প্রমাণ।",
+            ]
         return [
             "ক্রয়ের রসিদ/লেনদেনের প্রমাণ, যদি থাকে।",
             "পণ্যের প্যাকেট, ব্যাচ নম্বর, মেয়াদ ও মূল্য দেখা যায় এমন ছবি।",
@@ -194,6 +240,12 @@ def build_case_action_plan(
     domain_bn = str(statutes[0].get("domain_bn") or "")
     act_name = str(statutes[0].get("act_name") or domain_bn)
     case_type = "এই অনুসন্ধান থেকে মামলার ধরন নিশ্চিত করা হয়নি"
+    if any(
+        marker in str(statute.get("section_title") or "").casefold()
+        for statute in statutes
+        for marker in ("অপরাধ", "দণ্ড", "দন্ড", "শাস্তি", "কারাদণ্ড", "অর্থদণ্ড")
+    ):
+        case_type = "ফৌজদারি অপরাধ/দণ্ডসংক্রান্ত"
     wage_claim = _is_unpaid_wage_claim(query, domain, statutes)
     if wage_claim:
         legal_search_subject = "বকেয়া/বিলম্বিত মজুরি আদায়ের দাবি (ধারা ১৩২)"

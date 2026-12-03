@@ -320,8 +320,9 @@ if not st.session_state["authenticated"]:
     st.stop()
 
 # TABS
-tab_search, tab_audit = st.tabs([
+tab_search, tab_pdf, tab_audit = st.tabs([
     "🔍 আইনি অনুসন্ধান (Dynamic AI Search)",
+    "📄 PDF বিশ্লেষণ (PDF + আইন মিলিয়ে দেখুন)",
     "📊 আমার ডেটাবেজ হিস্ট্রি (Audit Trail)",
 ])
 
@@ -602,6 +603,213 @@ with tab_search:
                             )
             else:
                 st.warning("কোনো তথ্য পাওয়া যায়নি।")
+
+with tab_pdf:
+    st.markdown("##### 📄 PDF আপলোড করুন — আইনি বিশ্লেষণ পাবেন")
+    st.caption(
+        "শ্রম, ভোক্তা অধিকার বা সাইবার আইন সম্পর্কিত যেকোনো PDF (অভিযোগ, চুক্তিপত্র, ঘটনার বিবরণ) "
+        "আপলোড করুন। সিস্টেম PDF ভালো করে পড়বে এবং সংশ্লিষ্ট আইনের ধারা মিলিয়ে সম্পূর্ণ বিশ্লেষণ দেবে।"
+    )
+
+    st.markdown("---")
+
+    # ডোমেইন সিলেকশন
+    pdf_domain = st.selectbox(
+        "কোন আইন অনুযায়ী বিশ্লেষণ করতে চান?",
+        options=["all", "labour_law", "consumer_rights", "cyber_law"],
+        format_func=lambda x: {
+            "all": "🌐 সকল আইন (স্বয়ংক্রিয়ভাবে নির্ধারণ করবে)",
+            "labour_law": "👷 বাংলাদেশ শ্রম আইন, ২০০৬",
+            "consumer_rights": "🛒 ভোক্তা-অধিকার সংরক্ষণ আইন, ২০০৯",
+            "cyber_law": "💻 সাইবার সুরক্ষা আইন, ২০২৬",
+        }[x],
+        key="pdf_domain_select",
+    )
+
+    # PDF আপলোড
+    uploaded_file = st.file_uploader(
+        "PDF ফাইল আপলোড করুন (সর্বোচ্চ ২০ MB, ১০০ পৃষ্ঠা)",
+        type=["pdf"],
+        key="pdf_uploader",
+    )
+
+    # প্রশ্ন ইনপুট
+    pdf_question = st.text_area(
+        "PDF সম্পর্কে আপনার প্রশ্ন বা বিষয়টি লিখুন:",
+        placeholder=(
+            "উদাহরণ:\n"
+            "- এই নথিতে আমার কী আইনি অধিকার লঙ্ঘিত হয়েছে?\n"
+            "- এই চুক্তিতে কোন শ্রম আইনের ধারা প্রযোজ্য?\n"
+            "- এই অভিযোগের ভিত্তিতে কোন আইনে মামলা করা যাবে?"
+        ),
+        height=90,
+        key="pdf_question_input",
+    )
+
+    analyse_btn = st.button("🔍 PDF বিশ্লেষণ ও আইনি ধারা খুঁজুন", type="primary", use_container_width=True, key="pdf_analyse_btn")
+
+    if analyse_btn:
+        if uploaded_file is None:
+            st.error("⚠️ অনুগ্রহ করে একটি PDF ফাইল আপলোড করুন।")
+        elif not pdf_question.strip():
+            st.error("⚠️ অনুগ্রহ করে আপনার প্রশ্ন বা বিষয়টি লিখুন।")
+        else:
+            pdf_bytes = uploaded_file.read()
+            pdf_name = uploaded_file.name
+
+            # ── ধাপ ১: PDF পড়া ──
+            with st.spinner(f"📖 '{pdf_name}' পড়া হচ্ছে..."):
+                try:
+                    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "backend"))
+                    from backend.document_processing import extract_pdf_pages, chunk_pdf_pages, DocumentProcessingError
+                    total_pages, pages = extract_pdf_pages(pdf_bytes, max_pages=100)
+                    chunks = chunk_pdf_pages("pdf_realtime", pdf_name, pages)
+                    extracted_text = " ".join(text for _, text in pages)
+                except Exception as exc:
+                    try:
+                        from document_processing import extract_pdf_pages, chunk_pdf_pages, DocumentProcessingError  # type: ignore
+                        total_pages, pages = extract_pdf_pages(pdf_bytes, max_pages=100)
+                        chunks = chunk_pdf_pages("pdf_realtime", pdf_name, pages)
+                        extracted_text = " ".join(text for _, text in pages)
+                    except Exception as exc2:
+                        st.error(f"❌ PDF পড়া যায়নি: {exc2}")
+                        st.stop()
+
+            st.success(f"✅ PDF সফলভাবে পড়া হয়েছে — মোট **{total_pages}টি পৃষ্ঠা**, **{len(chunks)}টি অংশ** বিশ্লেষণের জন্য প্রস্তুত।")
+
+            # ── ধাপ ২: PDF থেকে প্রাসঙ্গিক অংশ বের করা ──
+            q_pdf = pdf_question.strip()
+            combined_query = q_pdf + " " + extracted_text[:1500]
+
+            # সংশ্লিষ্ট PDF chunk খোঁজা (টোকেন ওভারল্যাপ)
+            import re as _re
+            _ignored = {"এই", "সেই", "নথি", "নথিতে", "অনুযায়ী", "কী", "কি", "করণীয়", "কিভাবে", "বলুন", "জানতে", "পারি"}
+            _q_tokens = {t for t in _re.findall(r"[\u0980-\u09FF]+|[a-z0-9]+", q_pdf.casefold()) if len(t) > 2 and t not in _ignored}
+
+            scored_chunks = []
+            for ch in chunks:
+                txt = ch.get("text", "")
+                _c_tokens = set(_re.findall(r"[\u0980-\u09FF]+|[a-z0-9]+", txt.casefold()))
+                score = len(_q_tokens & _c_tokens)
+                if score > 0:
+                    scored_chunks.append((score, ch))
+
+            scored_chunks.sort(key=lambda x: x[0], reverse=True)
+            top_chunks = [ch for _, ch in scored_chunks[:5]]
+
+            # যদি কোনো মিল না পাওয়া যায়, প্রথম ৩টি chunk নিন
+            if not top_chunks and chunks:
+                top_chunks = chunks[:3]
+
+            # ── ধাপ ৩: ভেক্টর DB-তে আইনের ধারা খোঁজা ──
+            with st.spinner("⚖️ সংশ্লিষ্ট আইনের ধারা অনুসন্ধান করা হচ্ছে..."):
+                collection = load_vector_db()
+                law_results = None
+                if collection is not None:
+                    try:
+                        query_kwargs = {
+                            "query_texts": [combined_query[:800]],
+                            "n_results": top_k,
+                            "include": ["documents", "metadatas", "distances"],
+                        }
+                        if pdf_domain != "all":
+                            query_kwargs["where"] = {"domain": pdf_domain}
+                        law_results = collection.query(**query_kwargs)
+                    except Exception as e:
+                        st.warning(f"⚠️ ভেক্টর DB অনুসন্ধানে সমস্যা: {e}")
+
+            # ── ধাপ ৪: ফলাফল প্রদর্শন ──
+            st.markdown("---")
+            st.markdown("### 📋 বিশ্লেষণ ফলাফল")
+
+            # ৪ক: PDF থেকে প্রাসঙ্গিক অংশ
+            st.markdown("#### 📄 PDF-এর প্রাসঙ্গিক অংশসমূহ")
+            if top_chunks:
+                for ch in top_chunks:
+                    pg = ch.get("page_number", "?")
+                    sec = ch.get("section_title", "")
+                    text_preview = ch.get("text", "")[:600]
+                    header = f"পৃষ্ঠা {pg}" + (f" — {sec}" if sec else "")
+                    with st.expander(f"📃 {header}", expanded=(top_chunks.index(ch) == 0)):
+                        st.markdown(
+                            f"<div class='statute-body' style='font-size:14px;'>{text_preview}{'...' if len(ch.get('text','')) > 600 else ''}</div>",
+                            unsafe_allow_html=True,
+                        )
+            else:
+                st.info("PDF থেকে প্রশ্নের সাথে সরাসরি মিলে এমন অংশ পাওয়া যায়নি। নিচে সম্পর্কিত আইনের ধারা দেখুন।")
+
+            # ৪খ: সংশ্লিষ্ট আইনের ধারা
+            st.markdown("#### ⚖️ সংশ্লিষ্ট আইনের ধারাসমূহ")
+            if law_results and law_results.get("documents") and len(law_results["documents"][0]) > 0:
+                docs = law_results["documents"][0]
+                metas = law_results["metadatas"][0]
+                distances = law_results["distances"][0]
+
+                best_distance = distances[0]
+                confidence_percent = round(max(0.0, 1.0 - (best_distance / 2.0)) * 100, 1)
+
+                if confidence_percent < 20.0:
+                    st.warning("⚠️ PDF-এর বিষয়বস্তুর সাথে নির্দিষ্ট ধারার পর্যাপ্ত মিল পাওয়া যায়নি। প্রশ্নটি আরও স্পষ্ট করুন।")
+                else:
+                    st.success(f"✅ সংশ্লিষ্ট ধারা পাওয়া গেছে (মিল: {confidence_percent:.0f}%)")
+                    for i, (doc, meta) in enumerate(zip(docs, metas)):
+                        sec_num = meta.get("section_number", "N/A")
+                        sec_title = meta.get("section_title", "আইনি ধারা")
+                        status = meta.get("legal_status", "Active")
+                        amendment = meta.get("amendment_provenance", "")
+                        domain_tag = meta.get("domain_bn", "আইনি ডোমেইন")
+                        act_tag = meta.get("act_name", "বাংলাদেশ আইন")
+
+                        card_class = "statute-card"
+                        badge_html = "<span class='badge badge-active'>সক্রিয় (Active)</span>"
+                        if "repeal" in str(status).lower() or "বিলুপ্ত" in str(status):
+                            card_class += " repealed"
+                            badge_html = "<span class='badge badge-repealed'>⚠️ বিলুপ্ত (Repealed)</span>"
+                        elif "amend" in str(status).lower() or "সংশোধিত" in str(status):
+                            card_class += " amended"
+                            badge_html = "<span class='badge badge-amended'>🔄 সংশোধিত (Amended)</span>"
+
+                        st.markdown(
+                            f"""
+                            <div class='{card_class}'>
+                                <div style='display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;'>
+                                    <span style='font-size:12px; font-weight:700; color:#38bdf8; background:#1e293b; padding:4px 10px; border-radius:6px; border:1px solid #334155;'>
+                                        🏛️ {domain_tag} | {act_tag}
+                                    </span>
+                                    <div>{badge_html}</div>
+                                </div>
+                                <h3 style='margin:4px 0 10px 0; font-size:18px; color:#f1f5f9;'>ধারা {sec_num}: {sec_title}</h3>
+                                {"<div style='color:#94a3b8; font-size:13px; margin-bottom:12px;'>📜 <b>সূত্র ও সংশোধনী ইতিহাস:</b> " + amendment + "</div>" if amendment else ""}
+                                <div class='statute-body'>
+                                    {doc}
+                                </div>
+                            </div>
+                            """,
+                            unsafe_allow_html=True,
+                        )
+
+                    # অডিট লগ
+                    log_audit_trail(
+                        get_current_user_id(),
+                        f"[PDF: {pdf_name}] {q_pdf}",
+                        f"ধারা {metas[0].get('section_number','?')}: {metas[0].get('section_title','')}",
+                        metas[0].get("legal_status", "Active"),
+                    )
+            else:
+                if collection is None:
+                    st.warning("⚠️ ভেক্টর ডেটাবেজ লোড হয়নি। আইনের ধারা দেখানো যাচ্ছে না। প্রথমে `03_vector_store.py` রান করুন।")
+                else:
+                    st.info("এই PDF-এর বিষয়বস্তুর সাথে সংশ্লিষ্ট কোনো ধারা পাওয়া যায়নি।")
+
+            # ৪গ: পরামর্শমূলক সারসংক্ষেপ
+            st.markdown("---")
+            st.markdown("#### 💡 আইনি পরামর্শ")
+            st.info(
+                "📌 উপরে প্রদর্শিত ধারাগুলো শুধুমাত্র তথ্যপূর্ণ রেফারেন্স। "
+                "আপনার নির্দিষ্ট পরিস্থিতিতে কোন ধারা প্রযোজ্য হবে তা নিশ্চিত করতে "
+                "একজন আইনজীবীর পরামর্শ নিন। এই সিস্টেম আইনি মতামত নয়, "
+                "আইনি তথ্য সহায়তা প্রদান করে।"
+            )
 
 with tab_audit:
     current_uid = get_current_user_id()

@@ -20,8 +20,26 @@ comma-separated list of allowed origins before starting Uvicorn.
 
 The API includes registration and login, domain-filtered statute search, Bengali
 complaint/notice drafts, audit-log JSON/CSV export, and user-scoped bookmarks.
+Statute search maps common Bangla and English wording to section-title anchors
+for supported labour, consumer, and cyber topics. A matched topic must still
+match the retrieved statute title; if the indexed law does not clearly support
+the question, the API abstains instead of treating a weak embedding match as an
+answer. If a question clearly belongs to a different supported legal domain
+than the selected one, the search is routed to that domain and the UI updates
+the selection; ambiguous or unsupported questions still abstain. This is a
+statute-retrieval aid, not a guarantee that every legal question or wording is
+covered.
 
-## PDF document Q&A
+## Retrieval test questions
+
+[`tests/data/legal_question_test_set.json`](./tests/data/legal_question_test_set.json)
+contains 60 Bangla prompts (20 per supported legal domain) with expected status
+and core section citations. It uses the UI's default Top 3 setting; select the
+matching domain before testing. The required sections are the citations that
+should appear; other sections may also be returned. This set checks retrieval
+coverage and does not guarantee a complete legal answer.
+
+## PDF-based legal analysis
 
 The chat's **PDF দিয়ে প্রশ্ন করুন** action accepts up to five PDFs per
 conversation (20 MB and 100 pages per file). Uploads are validated and read
@@ -29,13 +47,29 @@ page by page. Page-aware chunks and embeddings are kept in a separate ChromaDB
 collection; the original PDFs are stored in the ignored
 `backend/data/user_documents/` directory, while SQLite stores document metadata.
 Documents are scoped to the logged-in user and conversation, and can be removed
-from the **আমার PDF** panel. The existing **আইনি PDF উৎস** workflow remains
-available for the three supported statutes.
+from the **আমার PDF** panel.
 
-Document questions return matching passages with filename and page citations,
-and abstain when no relevant passage is retrieved. This project has no text
-generation model or external AI provider configured, so answers are deliberately
-evidence excerpts rather than generated summaries; uploaded contents are not
-sent to a third party. Scanned pages are OCRed when Tesseract, Poppler, and the
-Python `pytesseract`/`pdf2image` packages are available. Otherwise, the upload
-reports that OCR is unavailable instead of treating a scan as successfully read.
+Uploaded PDFs remain visible in the conversation with their filename, size, and
+processing status. Select one or more attachment cards (or select all) to set
+the composer context; each question and retry stores the exact document IDs and
+filename snapshots used for that turn in the browser's conversation history.
+PDF citations show the source filename and page and open the stored PDF at that
+page when the browser supports inline PDF viewing. Removing a PDF removes it
+from future selections and retrieval; its label remains on earlier messages.
+
+With **PDF-এর তথ্যকে নির্বাচিত আইনের সঙ্গে মিলিয়ে বিশ্লেষণ করুন** enabled, ask
+about an uploaded incident, complaint, or evidence PDF to retrieve page-cited
+passages and search the supported labour, consumer-rights, and cyber statutes.
+The response includes matching statute citations and a deterministic action
+checklist; it abstains when the PDF evidence or applicable provisions are not
+clear enough. Turn the option off to ask questions answered only with excerpts
+from the PDF. The separate **আইনি PDF উৎস** workflow remains available for
+uploading supported statutes.
+
+This project has no text-generation model or external AI provider configured;
+answers are grounded in retrieved excerpts and statute text rather than
+free-form generated summaries. Uploaded contents are not sent to a third party.
+Scanned pages and Bengali pages with a corrupted embedded text layer are OCRed
+when Tesseract, Poppler, and the Python
+`pytesseract`/`pdf2image` packages are available. Otherwise, the upload reports
+that OCR is unavailable instead of treating a scan as successfully read.

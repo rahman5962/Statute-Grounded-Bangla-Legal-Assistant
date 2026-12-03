@@ -18,6 +18,13 @@ CHUNK_SIZE = 1400
 MAX_DOCUMENT_CHARS = 1_000_000
 
 
+def _bengali_short_word_ratio(text: str) -> float | None:
+    words = re.findall(r"[\u0980-\u09FF]+", text)
+    if len(words) < 40:
+        return None
+    return sum(len(word) <= 2 for word in words) / len(words)
+
+
 def _ocr_page(content: bytes, page_number: int) -> str:
     try:
         import pytesseract
@@ -98,8 +105,20 @@ def extract_pdf_pages(
         total_characters = 0
         for page_number, page in enumerate(reader.pages, start=1):
             page_text = (page.extract_text() or "").strip()
-            if len(page_text) < 20 and _page_contains_image(page):
-                page_text = _ocr_page(content, page_number) or page_text
+            image_without_text = len(page_text) < 20 and _page_contains_image(page)
+            extracted_short_word_ratio = _bengali_short_word_ratio(page_text)
+            if image_without_text or (
+                extracted_short_word_ratio is not None
+                and extracted_short_word_ratio >= 0.30
+            ):
+                ocr_text = _ocr_page(content, page_number)
+                ocr_short_word_ratio = _bengali_short_word_ratio(ocr_text)
+                if image_without_text or (
+                    extracted_short_word_ratio is not None
+                    and ocr_short_word_ratio is not None
+                    and extracted_short_word_ratio - ocr_short_word_ratio >= 0.08
+                ):
+                    page_text = ocr_text or page_text
             total_characters += len(page_text)
             if total_characters > max_characters:
                 raise DocumentProcessingError(

@@ -108,6 +108,22 @@
         overflow-y: auto;
         overscroll-behavior: contain;
       }
+      .conversation-document-attachments { display: none; }
+      .conversation-document-attachments:not(.hidden) { display: block; }
+      .conversation-document-list {
+        display: flex;
+        gap: .5rem;
+        overflow-x: auto;
+        padding: .25rem 0 .4rem;
+        scrollbar-width: thin;
+      }
+      .conversation-document-card {
+        flex: 0 0 min(230px, 72vw);
+        min-width: 0;
+      }
+      .selected-document-context:not(.hidden) {
+        display: flex;
+      }
       #search-form {
         position: sticky;
         bottom: 0;
@@ -211,6 +227,25 @@
         overscroll-behavior: contain;
         scrollbar-width: thin;
         scrollbar-color: #444 transparent;
+      }
+      .chat-mode #chat-messages.has-document-attachments { padding-top: 10rem; }
+      .chat-mode #conversation-document-attachments:not(.hidden) {
+        position: absolute;
+        z-index: 4;
+        top: 3.25rem;
+        left: 50%;
+        width: min(100%, 800px);
+        padding: .35rem 1.5rem .25rem;
+        transform: translateX(-50%);
+        background: linear-gradient(var(--chat-bg), rgba(9,11,15,.94));
+      }
+      .chat-mode #selected-document-context {
+        width: min(100%, 800px);
+        margin: 0 auto .45rem;
+        padding: 0 .25rem;
+      }
+      .chat-mode #selected-document-context .selected-document-chip {
+        max-width: min(280px, 74vw);
       }
       .chat-mode #chat-messages > article { width: 100%; }
       .chat-mode #chat-messages > article > div {
@@ -584,10 +619,14 @@
                 </section>
                 <section id="document-panel" class="hidden min-w-0" role="tabpanel" aria-labelledby="documents-tab">
                   <div class="mb-3 min-w-0 break-words whitespace-normal">
-                    <p class="text-xs font-semibold uppercase tracking-[.16em] text-violet-200">PDF-ভিত্তিক প্রশ্নোত্তর</p>
+                    <p class="text-xs font-semibold uppercase tracking-[.16em] text-violet-200">PDF-ভিত্তিক আইনি সহায়তা</p>
                     <h3 class="mt-1 text-lg font-semibold">এই কথোপকথনের নথি</h3>
-                    <p class="mt-1 text-xs leading-5 text-slate-400">প্রজেক্ট রিপোর্ট, গবেষণা, নির্দেশনা বা অন্য PDF যোগ করুন। উত্তর শুধু এই PDF-গুলোর পাওয়া অংশ ও পৃষ্ঠা-সূত্রের ভিত্তিতে হবে।</p>
+                    <p class="mt-1 text-xs leading-5 text-slate-400">ঘটনার বিবরণ, অভিযোগ বা প্রমাণের PDF যোগ করে প্রশ্ন করুন। এক বা একাধিক PDF বেছে নিতে কার্ডের checkbox ব্যবহার করুন; “এই নথি দিয়ে জানুন” একটি নির্দিষ্ট PDF নির্বাচন করে। আইন PDF হলে “আইনি PDF” উৎসে দিন। ডিফল্টভাবে ঘটনার তথ্য শ্রম, ভোক্তা অধিকার বা সাইবার আইনের সঙ্গে মিলিয়ে দেখা হবে।</p>
                   </div>
+                  <label class="mb-3 flex cursor-pointer items-start gap-2 rounded-xl border border-violet-300/15 bg-violet-300/[.035] p-3 text-xs leading-5 text-slate-300">
+                    <input id="document-legal-analysis" class="mt-0.5 accent-violet-300" type="checkbox" checked>
+                    <span>PDF-এর তথ্যকে প্রাসঙ্গিক আইনের সঙ্গে মিলিয়ে বিশ্লেষণ করুন (বন্ধ করলে শুধু PDF-এর উদ্ধৃতি দেখাবে)</span>
+                  </label>
                   <div id="document-dropzone" class="document-dropzone mb-3 cursor-pointer rounded-2xl border border-dashed border-violet-300/25 bg-violet-300/[.025] p-4 text-center transition hover:border-violet-300/50" role="button" tabindex="0" aria-label="PDF এখানে ছেড়ে দিন অথবা বেছে নিন">
                     <p class="text-sm font-semibold text-violet-100">PDF এখানে টেনে আনুন</p>
                     <p class="mt-1 text-xs text-slate-500">অথবা ফাইল বেছে নিন · একসঙ্গে সর্বোচ্চ ৫টি · প্রতিটি ২০ MB পর্যন্ত</p>
@@ -620,6 +659,16 @@
                   </select>
                 </label>
               </div>
+              <section id="conversation-document-attachments" class="conversation-document-attachments hidden" aria-label="এই কথোপকথনের PDF নথি">
+                <div class="mb-1 flex items-center justify-between gap-2">
+                  <p class="text-[11px] font-semibold text-slate-400">এই কথোপকথনের PDF</p>
+                  <div class="flex shrink-0 gap-1">
+                    <button id="select-all-documents" class="rounded-md px-2 py-1 text-[10px] text-violet-200 hover:bg-white/[.07]" type="button">সব নির্বাচন</button>
+                    <button id="clear-document-selection" class="rounded-md px-2 py-1 text-[10px] text-slate-400 hover:bg-white/[.07]" type="button">নির্বাচন বাতিল</button>
+                  </div>
+                </div>
+                <div id="conversation-document-list" class="conversation-document-list" role="group" aria-label="PDF বাছাই করুন"></div>
+              </section>
               <div id="chat-messages" class="grid min-w-0 gap-4 is-empty" role="log" aria-live="polite" aria-label="আইনসাথীর কথোপকথন">
                 <div id="empty-chat" class="empty-chat">
                   <span class="mx-auto grid h-12 w-12 place-items-center rounded-2xl border border-white/10 bg-white/[.04] text-xl text-slate-200" aria-hidden="true">⚖</span>
@@ -635,6 +684,7 @@
               </div>
               <form id="search-form">
                 <label for="search-query" class="sr-only">আপনার আইনি প্রশ্ন</label>
+                <div id="selected-document-context" class="selected-document-context hidden min-w-0 flex-wrap items-center gap-1.5" aria-live="polite"></div>
                 <div class="composer-shell relative mb-2 flex min-w-0 items-end gap-2 rounded-2xl border border-white/[.08] bg-slate-950/75 p-2 sm:gap-3 sm:p-3">
                   <div class="relative shrink-0">
                     <button id="source-plus" class="grid h-11 w-11 place-items-center rounded-xl border border-white/10 bg-white/[.04] text-2xl leading-none text-slate-200 transition hover:border-violet-300/30 hover:bg-violet-300/10 hover:text-violet-100 disabled:opacity-50" type="button" aria-label="PDF উৎস যোগ করুন" aria-expanded="false" aria-controls="attachment-menu" title="উৎস যোগ করুন">+</button>
@@ -642,11 +692,6 @@
                       <button id="upload-document-option" class="flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-left text-sm text-slate-200 transition hover:bg-white/[.07]" type="button"><span class="text-violet-200" aria-hidden="true">⇧</span> PDF দিয়ে প্রশ্ন করুন</button>
                       <button id="upload-pdf-option" class="flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-left text-sm text-slate-200 transition hover:bg-white/[.07]" type="button"><span class="text-emerald-200" aria-hidden="true">⚖</span> আইনি PDF উৎস যোগ করুন</button>
                       <p class="px-3 pb-1 text-[10px] leading-4 text-slate-500">সাধারণ PDF ও ৩টি আইনের উৎস আলাদা রাখা হয়</p>
-                      <button id="attach-image-option" class="flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-left text-sm text-slate-200 transition hover:bg-white/[.07]" type="button"><span aria-hidden="true">▧</span> ছবি সংযুক্ত করুন</button>
-                      <button id="add-pdf-option" class="flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-left text-sm text-slate-200 transition hover:bg-white/[.07]" type="button"><span aria-hidden="true">▤</span> PDF তৈরি করুন</button>
-                      <button id="export-chat-option" class="flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-left text-sm text-slate-200 transition hover:bg-white/[.07]" type="button"><span aria-hidden="true">↓</span> কথোপকথন রপ্তানি</button>
-                      <div class="my-1 border-t border-white/[.08]"></div>
-                      <button id="clear-chat-option" class="flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-left text-sm text-rose-200 transition hover:bg-rose-300/[.08]" type="button"><span aria-hidden="true">⌫</span> কথোপকথন মুছুন</button>
                     </div>
                   </div>
                   <textarea id="search-query" class="field min-h-11 min-w-0 flex-1 resize-y break-words whitespace-normal overflow-hidden border-0 bg-transparent px-2 py-2 text-base leading-7 placeholder:text-slate-600 focus:border-0 focus:shadow-none" maxlength="3000" required placeholder="Ask anything..."></textarea>
@@ -764,6 +809,8 @@
       let conversations = [];
       let activeConversationId = null;
       let conversationUserId = null;
+      let uploadedDocuments = [];
+      let selectedDocumentIds = new Set();
       let searchController = null;
       let conversationDialogAction = null;
       let conversationDialogId = null;
@@ -973,6 +1020,16 @@
           } else if (conversations.length) {
             activeConversationId = conversations[0].id;
           }
+          conversations.forEach((conversation) => {
+            if (!Array.isArray(conversation.messages)) conversation.messages = [];
+            if (!Array.isArray(conversation.uploadStatuses)) conversation.uploadStatuses = [];
+            conversation.uploadStatuses.forEach((upload) => {
+              if (upload.status === "uploading" || upload.status === "processing") {
+                upload.status = "error";
+                upload.error = "পৃষ্ঠা রিফ্রেশ হওয়ায় আপলোডটি শেষ হয়নি। আবার আপলোড করুন।";
+              }
+            });
+          });
         } catch (error) {
           showGlobalMessage(`সংরক্ষিত কথোপকথন পড়া যায়নি: ${error.message}`, true);
         }
@@ -1034,6 +1091,8 @@
       function renderActiveConversation() {
         const conversation = conversations.find((item) => item.id === activeConversationId);
         chatMessages.replaceChildren();
+        renderConversationDocumentAttachments();
+        renderSelectedDocumentContext();
         if (!conversation || !conversation.messages.length) {
           chatMessages.classList.add("is-empty");
           chatMessages.append(emptyChat);
@@ -1042,12 +1101,20 @@
         }
         chatMessages.classList.remove("is-empty");
         conversation.messages.forEach((message) => {
-          appendUserMessage(message.query);
-          if (message.result) appendAssistantResponse(message.result, message.isError, message.query);
+          appendUserMessage(message.query, message.document_attachments || []);
+          if (message.result) appendAssistantResponse(
+            message.result,
+            message.isError,
+            message.query,
+            true,
+            message.document_ids || []
+          );
           else appendAssistantResponse(
             { status: "error", message: "এই অনুসন্ধানটি শেষ হয়নি। আবার পাঠাতে পারেন।" },
             true,
-            message.query
+            message.query,
+            true,
+            message.document_ids || []
           );
         });
         const last = conversation.messages[conversation.messages.length - 1];
@@ -1058,6 +1125,8 @@
 
       function openConversation(id) {
         activeConversationId = id;
+        uploadedDocuments = [];
+        selectedDocumentIds = new Set();
         saveConversationState();
         renderActiveConversation();
         loadDocuments();
@@ -1126,7 +1195,11 @@
             }
           }
           conversations = conversations.filter((item) => item.id !== conversation.id);
-          if (activeConversationId === conversation.id) activeConversationId = conversations[0]?.id || null;
+          if (activeConversationId === conversation.id) {
+            activeConversationId = conversations[0]?.id || null;
+            uploadedDocuments = [];
+            selectedDocumentIds = new Set();
+          }
         }
         conversationModal.close();
         saveConversationState();
@@ -1134,7 +1207,7 @@
         loadDocuments();
       }
 
-      function beginConversationTurn(query) {
+      function beginConversationTurn(query, documentIds = [], documentAttachments = []) {
         let conversation = conversations.find((item) => item.id === activeConversationId);
         if (!conversation) {
           conversation = {
@@ -1147,14 +1220,28 @@
           conversations.unshift(conversation);
           activeConversationId = conversation.id;
         }
-        const message = { query, result: null, isError: false };
+        const message = {
+          query,
+          result: null,
+          isError: false,
+          document_ids: [...documentIds],
+          document_attachments: documentAttachments.map((documentInfo) => ({
+            document_id: documentInfo.document_id,
+            filename: documentInfo.filename,
+            size_bytes: documentInfo.size_bytes,
+            page_count: documentInfo.page_count,
+            processing_status: documentInfo.processing_status || "ready"
+          }))
+        };
         conversation.messages.push(message);
         conversation.updatedAt = Date.now();
         conversation.domain = selectedDomain;
+        if (!Array.isArray(conversation.documentIds)) conversation.documentIds = [];
+        if (!Array.isArray(conversation.selectedDocumentIds)) conversation.selectedDocumentIds = [];
         saveConversationState();
         chatMessages.classList.remove("is-empty");
         emptyChat.hidden = true;
-        appendUserMessage(query);
+        appendUserMessage(query, message.document_attachments);
         return { conversation, message };
       }
 
@@ -1167,7 +1254,9 @@
             updatedAt: Date.now(),
             domain: selectedDomain,
             messages: [],
-            documentIds: []
+            documentIds: [],
+            selectedDocumentIds: [],
+            uploadStatuses: []
           };
           conversations.unshift(conversation);
           activeConversationId = conversation.id;
@@ -1175,12 +1264,16 @@
           renderActiveConversation();
         }
         if (!Array.isArray(conversation.documentIds)) conversation.documentIds = [];
+        if (!Array.isArray(conversation.selectedDocumentIds)) conversation.selectedDocumentIds = [];
+        if (!Array.isArray(conversation.uploadStatuses)) conversation.uploadStatuses = [];
         return conversation;
       }
 
       function startNewChat() {
         if (searchController) searchController.abort();
         activeConversationId = null;
+        uploadedDocuments = [];
+        selectedDocumentIds = new Set();
         saveConversationState();
         selectedSearchQuery = "";
         searchQuery.value = "";
@@ -1294,12 +1387,25 @@
         });
       }
 
-      function appendUserMessage(query) {
+      function appendUserMessage(query, attachments = []) {
         const row = document.createElement("article");
-        row.className = "flex min-w-0 justify-end";
+        row.className = "flex min-w-0 flex-col items-end gap-2";
         const bubble = makeText("p", "min-w-0 max-w-3xl break-words whitespace-pre-wrap overflow-hidden rounded-2xl rounded-tr-md border border-sky-300/15 bg-sky-300/[.07] px-4 py-3 text-sm leading-7 text-slate-100 sm:px-5", query);
         bubble.setAttribute("aria-label", "আপনার প্রশ্ন");
         row.append(bubble);
+        if (attachments.length) {
+          const usedDocuments = document.createElement("section");
+          usedDocuments.className = "flex max-w-full flex-wrap justify-end gap-1.5";
+          usedDocuments.setAttribute("aria-label", "এই প্রশ্নে ব্যবহৃত PDF");
+          attachments.forEach((attachment) => {
+            usedDocuments.append(makeText(
+              "span",
+              "max-w-full break-words rounded-full border border-violet-300/15 bg-violet-300/[.06] px-2.5 py-1 text-[11px] text-violet-100",
+              `📄 ${attachment.filename || "PDF"}`
+            ));
+          });
+          row.append(usedDocuments);
+        }
         chatMessages.append(row);
         return row;
       }
@@ -1362,8 +1468,14 @@
           result.source_summary.forEach((item) => {
             const excerpt = document.createElement("article");
             excerpt.className = "min-w-0 break-words whitespace-normal overflow-hidden rounded-lg bg-white/[.035] p-3";
+            const sourceLabel = `${item.filename || "PDF"} · ${item.citation || `পৃষ্ঠা নং ${item.page_number || "—"}`}`;
+            excerpt.append(createDocumentSourceLink(
+              item.document_id,
+              item.filename,
+              item.page_number,
+              sourceLabel
+            ));
             excerpt.append(
-              makeText("p", "mb-1 text-xs font-semibold text-violet-200", item.citation || `পৃষ্ঠা নং ${item.page_number || "—"}`),
               makeText("p", "break-words whitespace-normal text-sm leading-6 text-slate-300", item.excerpt || "")
             );
             excerpts.append(excerpt);
@@ -1477,7 +1589,7 @@
         }
         if (Array.isArray(result.source_summary)) {
           result.source_summary.forEach((item) => {
-            parts.push(`${item.citation || `পৃষ্ঠা ${item.page_number || "—"}`}\n${item.excerpt || ""}`);
+            parts.push(`${item.filename || "PDF"} · ${item.citation || `পৃষ্ঠা ${item.page_number || "—"}`}\n${item.excerpt || ""}`);
           });
         }
         if (result.disclaimer) parts.push(result.disclaimer);
@@ -1498,7 +1610,12 @@
           const page = citation.page_number || "—";
           const label = `${citation.filename || "PDF"} · পৃষ্ঠা ${page}${citation.section_title ? ` · ${citation.section_title}` : ""}`;
           card.append(
-            makeText("p", "mb-1 text-xs font-semibold text-violet-100", label),
+            createDocumentSourceLink(
+              citation.document_id,
+              citation.filename,
+              citation.page_number,
+              label
+            ),
             makeText("p", "break-words whitespace-normal text-sm leading-6 text-slate-300", citation.excerpt || "")
           );
           section.append(card);
@@ -1546,7 +1663,7 @@
         }, 350);
       }
 
-      function addAssistantActions(container, result, query) {
+      function addAssistantActions(container, result, query, documentIds = []) {
         const actions = document.createElement("div");
         actions.className = "answer-actions";
         const action = (label, title, handler) => {
@@ -1567,7 +1684,7 @@
           }
         });
         action("▤", "উত্তর PDF-এ যোগ করুন", () => exportConversationPdf([{ query, result }]));
-        action("↻", "আবার উত্তর তৈরি করুন", () => runSearch(query));
+        action("↻", "আবার উত্তর তৈরি করুন", () => runSearch(query, selectedDomain, documentIds));
         const like = action("♡", "এই উত্তরটি সহায়ক", (event) => {
           const pressed = event.currentTarget.getAttribute("aria-pressed") === "true";
           event.currentTarget.setAttribute("aria-pressed", String(!pressed));
@@ -1599,7 +1716,13 @@
         container.append(actions);
       }
 
-      function appendAssistantResponse(result, isError = false, query = selectedSearchQuery, withActions = true) {
+      function appendAssistantResponse(
+        result,
+        isError = false,
+        query = selectedSearchQuery,
+        withActions = true,
+        documentIds = []
+      ) {
         const row = document.createElement("article");
         row.className = "flex min-w-0 justify-start";
         const bubble = document.createElement("div");
@@ -1638,7 +1761,7 @@
           );
           bubble.append(notice);
         }
-        if (withActions) addAssistantActions(bubble, result, query);
+        if (withActions) addAssistantActions(bubble, result, query, documentIds);
         row.append(bubble);
         chatMessages.append(row);
         chatMessages.scrollTop = chatMessages.scrollHeight;
@@ -1775,7 +1898,11 @@
         }
       }
 
-      async function runSearch(submittedQuery = searchQuery.value, requestedDomain = selectedDomain) {
+      async function runSearch(
+        submittedQuery = searchQuery.value,
+        requestedDomain = selectedDomain,
+        requestedDocumentIds = null
+      ) {
         if (searchController) {
           searchController.abort();
           return;
@@ -1790,25 +1917,44 @@
         }
         const domain = requestedDomain;
         selectDomain(domain);
+        const availableDocumentIds = new Set(uploadedDocuments.map((item) => item.document_id));
+        const requestedIds = [...new Set(Array.isArray(requestedDocumentIds)
+          ? requestedDocumentIds
+          : [...selectedDocumentIds])];
+        const documentIds = requestedIds.filter((id) => availableDocumentIds.has(id));
+        if (requestedDocumentIds !== null && requestedIds.length !== documentIds.length) {
+          setSearchMessage("এই প্রশ্নের জন্য নির্বাচিত এক বা একাধিক PDF আর পাওয়া যাচ্ছে না। নথি আবার আপলোড করে বা বর্তমান সংযুক্তি নির্বাচন করে চেষ্টা করুন।", "warning");
+          return;
+        }
+        const documentAttachments = uploadedDocuments.filter((item) => documentIds.includes(item.document_id));
         searchQuery.value = "";
         resetComposerHeight();
         selectedSearchQuery = query;
-        const { conversation, message } = beginConversationTurn(query);
-        const documentIds = Array.isArray(conversation.documentIds)
-          ? conversation.documentIds
-          : [];
+        const { conversation, message } = beginConversationTurn(query, documentIds, documentAttachments);
         const priorQuestions = conversation.messages
           .slice(0, -1)
           .slice(-4)
-          .map((turn) => ({ query: turn.query }))
-          .filter((turn) => typeof turn.query === "string" && turn.query.trim());
+          .filter((turn) => (
+            typeof turn.query === "string"
+            && turn.query.trim()
+            && Array.isArray(turn.document_ids)
+            && turn.document_ids.some((id) => documentIds.includes(id))
+          ))
+          .map((turn) => ({ query: turn.query, document_ids: turn.document_ids }));
         const documentQuestion = documentIds.length > 0;
+        const legalDocumentAnalysis = documentQuestion
+          && byId("document-legal-analysis").checked;
         const typingIndicator = createTypingIndicator();
         searchController = new AbortController();
         setSearchButtonRunning(true);
         setSearchMessage("");
         try {
-          const result = await apiRequest(documentQuestion ? "/documents/ask" : "/search", {
+          const endpoint = documentQuestion
+            ? legalDocumentAnalysis
+              ? "/documents/analyze-case"
+              : "/documents/ask"
+            : "/search";
+          const result = await apiRequest(endpoint, {
             method: "POST",
             signal: searchController.signal,
             body: JSON.stringify({
@@ -1818,7 +1964,13 @@
                     user_id: currentUser.id,
                     conversation_id: conversation.id,
                     document_ids: documentIds,
-                    history: priorQuestions
+                    history: priorQuestions,
+                    ...(legalDocumentAnalysis
+                      ? {
+                          domain: "all",
+                          top_k: Number(byId("top-k").value)
+                        }
+                      : {})
                   }
                 : {
                     domain,
@@ -1830,8 +1982,17 @@
           typingIndicator.remove();
           message.result = result;
           conversation.updatedAt = Date.now();
+          if (result.domain_routed_to) {
+            selectDomain(result.domain_routed_to);
+            const resolvedLaw = result.results?.[0]?.domain_bn
+              || result.results?.[0]?.act_name
+              || "সংশ্লিষ্ট আইন";
+            setSearchMessage(`প্রশ্নের বিষয় অনুযায়ী ${resolvedLaw} নির্বাচন করা হয়েছে।`, "info");
+          }
           saveConversationState();
-          if (activeConversationId === conversation.id) appendAssistantResponse(result, false, query);
+          if (activeConversationId === conversation.id) {
+            appendAssistantResponse(result, false, query, true, message.document_ids);
+          }
         } catch (error) {
           typingIndicator.remove();
           if (error.name === "AbortError") {
@@ -1846,7 +2007,9 @@
           }
           conversation.updatedAt = Date.now();
           saveConversationState();
-          if (activeConversationId === conversation.id) appendAssistantResponse(message.result, message.isError, query);
+          if (activeConversationId === conversation.id) {
+            appendAssistantResponse(message.result, message.isError, query, true, message.document_ids);
+          }
         } finally {
           searchController = null;
           setSearchButtonRunning(false);
@@ -1887,7 +2050,7 @@
           const domain = makeText("span", "mt-3 inline-flex max-w-full break-words whitespace-normal rounded-full border border-violet-300/20 bg-violet-300/[.06] px-2.5 py-1 text-[11px] text-violet-100", source.detected_domain_bn || DOMAIN_NAMES[source.detected_domain] || "যাচাইকৃত ডোমেইন");
           const actions = document.createElement("div");
           actions.className = "mt-4 flex min-w-0 flex-wrap gap-2";
-          const analyzeButton = makeText("button", "min-w-0 break-words rounded-lg bg-violet-300/15 px-3 py-2 text-xs font-semibold text-violet-100 transition hover:bg-violet-300/25", "এই নথি দিয়ে পদক্ষেপ জানুন");
+          const analyzeButton = makeText("button", "min-w-0 break-words rounded-lg bg-violet-300/15 px-3 py-2 text-xs font-semibold text-violet-100 transition hover:bg-violet-300/25", "এই নথি দিয়ে জানুন");
           analyzeButton.type = "button";
           analyzeButton.addEventListener("click", () => analyzeSource(source, analyzeButton));
           const deleteButton = makeText("button", "rounded-lg border border-white/10 px-3 py-2 text-xs text-slate-400 transition hover:border-rose-300/20 hover:text-rose-200", "মুছুন");
@@ -1944,9 +2107,109 @@
       }
 
       function formatFileSize(size) {
+        if (size < 1024) return `${Math.max(0, Math.round(size))} B`;
         return size < 1024 * 1024
-          ? `${Math.max(1, Math.round(size / 1024))} KB`
+          ? `${Math.round(size / 1024)} KB`
           : `${(size / (1024 * 1024)).toFixed(1)} MB`;
+      }
+
+      function createDocumentSourceLink(documentId, filename, pageNumber, label = "") {
+        const page = Number(pageNumber);
+        const text = label || `${filename || "PDF"}${Number.isInteger(page) && page > 0 ? ` · পৃষ্ঠা ${page}` : ""}`;
+        const documentAvailable = uploadedDocuments.some((item) => item.document_id === documentId);
+        if (!documentId || !documentAvailable || !currentUser || !activeConversationId) {
+          return makeText("p", "mb-1 text-xs font-semibold text-violet-200", text);
+        }
+        const query = new URLSearchParams({
+          user_id: String(currentUser.id),
+          conversation_id: activeConversationId
+        });
+        const link = makeText("a", "mb-1 inline-block break-words text-xs font-semibold text-violet-200 underline decoration-violet-300/30 underline-offset-4 hover:text-violet-100", text);
+        link.href = `${API}/documents/${encodeURIComponent(documentId)}/file?${query}${Number.isInteger(page) && page > 0 ? `#page=${page}` : ""}`;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        link.title = "মূল PDF ও উদ্ধৃত পৃষ্ঠা খুলুন";
+        return link;
+      }
+
+      function createDocumentCard(documentInfo, inConversation = false) {
+        const card = document.createElement("article");
+        card.className = `min-w-0 break-words whitespace-normal rounded-xl border border-white/[.08] bg-white/[.025] p-3 ${inConversation ? "conversation-document-card" : ""}`;
+        const heading = document.createElement("div");
+        heading.className = "flex min-w-0 items-start gap-2";
+        const icon = makeText("span", "grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-rose-300/10 text-xs font-bold text-rose-200", "PDF");
+        const details = document.createElement("div");
+        details.className = "min-w-0 flex-1";
+        const status = documentInfo.status || documentInfo.processing_status || "ready";
+        const statusText = status === "uploading"
+          ? `আপলোড হচ্ছে ${documentInfo.progress ? `${documentInfo.progress}%` : "…"}`
+          : status === "processing"
+            ? "লেখা পড়া ও সূচি তৈরি হচ্ছে…"
+            : status === "error"
+              ? `ব্যর্থ: ${documentInfo.error || "PDF প্রক্রিয়া করা যায়নি।"}`
+              : "সফলভাবে প্রক্রিয়াকৃত";
+        details.append(
+          makeText("p", "break-words text-xs font-semibold text-slate-100", documentInfo.filename || "PDF"),
+          makeText("p", "mt-1 text-[11px] text-slate-500", `PDF Document · ${formatFileSize(Number(documentInfo.size_bytes) || 0)}`)
+        );
+        if (documentInfo.page_count) details.append(
+          makeText("p", "mt-1 text-[11px] text-slate-500", `${documentInfo.page_count} পৃষ্ঠা`)
+        );
+        details.append(makeText(
+          "p",
+          `mt-1 break-words text-[11px] ${status === "error" ? "text-rose-200" : status === "ready" || status === "success" ? "text-emerald-200" : "text-violet-200"}`,
+          statusText
+        ));
+        heading.append(icon, details);
+
+        const controls = document.createElement("div");
+        controls.className = "flex shrink-0 items-start gap-1";
+        const documentId = documentInfo.document_id;
+        const ready = Boolean(documentId) && status !== "error";
+        if (ready) {
+          const selection = document.createElement("input");
+          selection.type = "checkbox";
+          selection.className = "mt-1 accent-violet-300";
+          selection.checked = selectedDocumentIds.has(documentId);
+          selection.setAttribute("aria-label", `${documentInfo.filename || "PDF"} প্রশ্নের জন্য নির্বাচন করুন`);
+          selection.addEventListener("change", () => {
+            const ids = new Set(selectedDocumentIds);
+            if (selection.checked) ids.add(documentId);
+            else ids.delete(documentId);
+            setDocumentSelection([...ids]);
+          });
+          controls.append(selection);
+        }
+        if (documentId) {
+          const remove = makeText("button", "rounded-md px-1.5 py-1 text-[11px] text-slate-500 transition hover:bg-rose-300/10 hover:text-rose-200", "×");
+          remove.type = "button";
+          remove.setAttribute("aria-label", `${documentInfo.filename || "PDF"} সংযুক্তি মুছুন`);
+          remove.title = "সংযুক্তি মুছুন";
+          remove.addEventListener("click", () => deleteDocument(documentInfo, remove));
+          controls.append(remove);
+        } else if (documentInfo.upload_id) {
+          const remove = makeText("button", "rounded-md px-1.5 py-1 text-[11px] text-slate-500 transition hover:bg-rose-300/10 hover:text-rose-200", "×");
+          remove.type = "button";
+          remove.setAttribute("aria-label", `${documentInfo.filename || "PDF"} আপলোডের অবস্থা সরান`);
+          remove.addEventListener("click", () => removeUploadStatus(documentInfo.upload_id));
+          controls.append(remove);
+        }
+        heading.append(controls);
+        card.append(heading);
+        if (documentId) {
+          card.append(createDocumentSourceLink(documentId, documentInfo.filename, null, "PDF দেখুন"));
+        }
+        if (!inConversation && documentId) {
+          const askButton = makeText("button", "mt-3 min-w-0 break-words rounded-lg bg-violet-300/15 px-3 py-2 text-xs font-semibold text-violet-100 transition hover:bg-violet-300/25", "এই নথি দিয়ে জানুন");
+          askButton.type = "button";
+          askButton.addEventListener("click", () => {
+            setDocumentSelection([documentId]);
+            const query = searchQuery.value.trim() || "এই PDF-এ কী তথ্য আছে?";
+            runSearch(query, selectedDomain, [documentId]);
+          });
+          card.append(askButton);
+        }
+        return card;
       }
 
       function renderDocuments(documents) {
@@ -1957,34 +2220,75 @@
           return;
         }
         if (!documents.length) {
-          list.append(makeText("p", "rounded-xl border border-white/[.06] bg-white/[.02] p-3 text-xs leading-5 text-slate-500", "এই কথোপকথনে এখনো কোনো PDF নেই। PDF যোগ করার পর প্রশ্ন করলে উত্তর শুধু নথির প্রাপ্ত অংশের ভিত্তিতে হবে।"));
+          list.append(makeText("p", "rounded-xl border border-white/[.06] bg-white/[.02] p-3 text-xs leading-5 text-slate-500", "এই কথোপকথনে এখনো কোনো PDF নেই। PDF যোগ করার পর প্রশ্ন করলে উত্তর শুধু নির্বাচিত নথির প্রাপ্ত অংশের ভিত্তিতে হবে।"));
           return;
         }
-        documents.forEach((documentInfo) => {
-          const card = document.createElement("article");
-          card.className = "min-w-0 break-words whitespace-normal rounded-xl border border-white/[.08] bg-white/[.025] p-3";
-          const heading = document.createElement("div");
-          heading.className = "flex min-w-0 items-start justify-between gap-2";
-          const details = document.createElement("div");
-          details.className = "min-w-0";
-          details.append(
-            makeText("p", "break-words text-xs font-semibold text-slate-100", documentInfo.filename || "PDF"),
-            makeText("p", "mt-1 text-[11px] text-slate-500", `${documentInfo.page_count || 0} পৃষ্ঠা · ${formatFileSize(Number(documentInfo.size_bytes) || 0)} · প্রশ্নের জন্য প্রস্তুত`)
-          );
-          const remove = makeText("button", "shrink-0 rounded-lg border border-white/10 px-2 py-1 text-[11px] text-slate-400 transition hover:border-rose-300/30 hover:text-rose-200", "মুছুন");
-          remove.type = "button";
-          remove.setAttribute("aria-label", `${documentInfo.filename || "PDF"} মুছুন`);
-          remove.addEventListener("click", () => deleteDocument(documentInfo, remove));
-          heading.append(details, remove);
-          card.append(heading);
-          list.append(card);
+        documents.forEach((documentInfo) => list.append(createDocumentCard(documentInfo)));
+      }
+
+      function renderConversationDocumentAttachments() {
+        const panel = byId("conversation-document-attachments");
+        const list = byId("conversation-document-list");
+        const conversation = conversations.find((item) => item.id === activeConversationId);
+        const uploads = Array.isArray(conversation?.uploadStatuses) ? conversation.uploadStatuses : [];
+        const items = [...uploadedDocuments, ...uploads];
+        list.replaceChildren();
+        panel.classList.toggle("hidden", items.length === 0);
+        chatMessages.classList.toggle("has-document-attachments", items.length > 0);
+        if (!items.length) return;
+        items.forEach((documentInfo) => list.append(createDocumentCard(documentInfo, true)));
+      }
+
+      function renderSelectedDocumentContext() {
+        const context = byId("selected-document-context");
+        context.replaceChildren();
+        const selected = uploadedDocuments.filter((documentInfo) => selectedDocumentIds.has(documentInfo.document_id));
+        if (!selected.length) {
+          context.classList.toggle("hidden", uploadedDocuments.length === 0);
+          if (uploadedDocuments.length) {
+            context.append(makeText("span", "text-[11px] text-slate-400", "কোনো PDF নির্বাচিত নয় · সাধারণ আইনি অনুসন্ধান হবে"));
+          }
+          return;
+        }
+        context.classList.remove("hidden");
+        context.append(makeText("span", "shrink-0 text-[11px] text-slate-400", "PDF প্রসঙ্গ:"));
+        selected.forEach((documentInfo) => {
+          context.append(makeText(
+            "span",
+            "selected-document-chip truncate rounded-full border border-violet-300/15 bg-violet-300/[.06] px-2.5 py-1 text-[11px] text-violet-100",
+            `📄 ${documentInfo.filename || "PDF"}`
+          ));
         });
       }
 
+      function setDocumentSelection(documentIds) {
+        const available = new Set(uploadedDocuments.map((item) => item.document_id));
+        selectedDocumentIds = new Set(documentIds.filter((id) => available.has(id)));
+        const conversation = conversations.find((item) => item.id === activeConversationId);
+        if (conversation) {
+          conversation.selectedDocumentIds = [...selectedDocumentIds];
+          saveConversationState();
+        }
+        renderDocuments(uploadedDocuments);
+        renderConversationDocumentAttachments();
+        renderSelectedDocumentContext();
+      }
+
+      function removeUploadStatus(uploadId) {
+        const conversation = conversations.find((item) => item.id === activeConversationId);
+        if (!conversation || !Array.isArray(conversation.uploadStatuses)) return;
+        conversation.uploadStatuses = conversation.uploadStatuses.filter((item) => item.upload_id !== uploadId);
+        saveConversationState();
+        renderConversationDocumentAttachments();
+      }
+
       async function loadDocuments() {
-        const list = byId("document-list");
         if (!currentUser || !activeConversationId) {
+          uploadedDocuments = [];
+          selectedDocumentIds = new Set();
           renderDocuments([]);
+          renderConversationDocumentAttachments();
+          renderSelectedDocumentContext();
           return;
         }
         const conversationId = activeConversationId;
@@ -1995,19 +2299,72 @@
           });
           const documents = await apiRequest(`/documents?${query}`);
           const conversation = conversations.find((item) => item.id === conversationId);
+          const normalized = documents.map((item) => ({
+            ...item,
+            processing_status: item.processing_status || "ready"
+          }));
           if (conversation) {
-            conversation.documentIds = documents.map((item) => item.document_id);
+            const documentIds = normalized.map((item) => item.document_id);
+            conversation.documentIds = documentIds;
+            conversation.documents = normalized.map((item) => ({
+              document_id: item.document_id,
+              filename: item.filename,
+              size_bytes: item.size_bytes,
+              page_count: item.page_count,
+              processing_status: item.processing_status
+            }));
+            const savedSelection = Array.isArray(conversation.selectedDocumentIds)
+              ? conversation.selectedDocumentIds
+              : documentIds;
+            conversation.selectedDocumentIds = savedSelection.filter((id) => documentIds.includes(id));
             saveConversationState();
+            if (activeConversationId === conversationId) {
+              uploadedDocuments = normalized;
+              selectedDocumentIds = new Set(conversation.selectedDocumentIds);
+              if (searchController) {
+                renderConversationDocumentAttachments();
+                renderSelectedDocumentContext();
+              } else {
+                renderActiveConversation();
+              }
+              renderDocuments(uploadedDocuments);
+            }
+          } else if (activeConversationId === conversationId) {
+            uploadedDocuments = normalized;
+            selectedDocumentIds = new Set();
+            if (searchController) {
+              renderConversationDocumentAttachments();
+              renderSelectedDocumentContext();
+            } else {
+              renderActiveConversation();
+            }
+            renderDocuments(uploadedDocuments);
           }
-          if (activeConversationId === conversationId) renderDocuments(documents);
         } catch (error) {
           if (activeConversationId === conversationId) {
-            list.replaceChildren(makeText("p", "rounded-xl border border-rose-300/20 bg-rose-300/[.05] p-3 text-xs text-rose-200", error.message || "PDF তালিকা লোড করা যায়নি।"));
+            uploadedDocuments = [];
+            selectedDocumentIds = new Set();
+            if (searchController) {
+              renderConversationDocumentAttachments();
+              renderSelectedDocumentContext();
+            } else {
+              renderActiveConversation();
+            }
+            renderDocuments([]);
+            byId("document-list").replaceChildren(makeText("p", "rounded-xl border border-rose-300/20 bg-rose-300/[.05] p-3 text-xs text-rose-200", error.message || "PDF তালিকা লোড করা যায়নি।"));
           }
         }
       }
 
-      function uploadDocumentWithProgress(file, userId, conversationId, statusRow) {
+      function updateUploadStatus(conversationId, uploadId, updates) {
+        const conversation = conversations.find((item) => item.id === conversationId);
+        const upload = conversation?.uploadStatuses?.find((item) => item.upload_id === uploadId);
+        if (!upload) return;
+        Object.assign(upload, updates);
+        if (activeConversationId === conversationId) renderConversationDocumentAttachments();
+      }
+
+      function uploadDocumentWithProgress(file, userId, conversationId, statusRow, uploadId) {
         return new Promise((resolve, reject) => {
           const request = new XMLHttpRequest();
           const formData = new FormData();
@@ -2019,6 +2376,10 @@
           request.upload.addEventListener("progress", (event) => {
             if (!event.lengthComputable) return;
             const percent = Math.round((event.loaded / event.total) * 100);
+            updateUploadStatus(conversationId, uploadId, {
+              progress: percent,
+              status: percent >= 100 ? "processing" : "uploading"
+            });
             statusRow.textContent = percent >= 100
               ? `${file.name} · আপলোড সম্পন্ন; লেখা পড়া ও সূচি তৈরি হচ্ছে…`
               : `${file.name} · আপলোড ${percent}%`;
@@ -2064,40 +2425,92 @@
         for (const file of files) {
           const row = makeText("p", "rounded-lg border border-white/[.07] bg-black/10 px-3 py-2 text-xs text-violet-100", `${file.name} · যাচাই করা হচ্ছে…`);
           statusList.append(row);
+          const uploadId = `upload-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+          const uploadState = {
+            upload_id: uploadId,
+            filename: file.name,
+            size_bytes: file.size,
+            status: "uploading",
+            progress: 0
+          };
+          if (!Array.isArray(conversation.uploadStatuses)) conversation.uploadStatuses = [];
+          conversation.uploadStatuses.push(uploadState);
           if (!file.name.toLowerCase().endsWith(".pdf")) {
+            uploadState.status = "error";
+            uploadState.error = "শুধু PDF ফাইল গ্রহণ করা হয়।";
             row.classList.add("text-rose-200");
-            row.textContent = `${file.name} · শুধু PDF ফাইল গ্রহণ করা হয়।`;
+            row.textContent = `${file.name} · ${uploadState.error}`;
+            saveConversationState();
+            renderConversationDocumentAttachments();
             continue;
           }
           if (file.size === 0 || file.size > 20 * 1024 * 1024) {
+            uploadState.status = "error";
+            uploadState.error = "ফাইল খালি অথবা ২০ MB-এর বেশি।";
             row.classList.add("text-rose-200");
-            row.textContent = `${file.name} · ফাইল খালি অথবা ২০ MB-এর বেশি।`;
+            row.textContent = `${file.name} · ${uploadState.error}`;
+            saveConversationState();
+            renderConversationDocumentAttachments();
             continue;
           }
           row.textContent = `${file.name} · ${formatFileSize(file.size)} · আপলোড ০%`;
+          saveConversationState();
+          renderConversationDocumentAttachments();
           try {
             const response = await uploadDocumentWithProgress(
               file,
               currentUser.id,
               conversationId,
-              row
+              row,
+              uploadId
             );
             const documentInfo = response.document;
-            if (documentInfo?.document_id) {
-              const targetConversation = conversations.find((item) => item.id === conversationId);
-              if (targetConversation) {
-                if (!Array.isArray(targetConversation.documentIds)) targetConversation.documentIds = [];
-                if (!targetConversation.documentIds.includes(documentInfo.document_id)) {
-                  targetConversation.documentIds.push(documentInfo.document_id);
-                }
-                targetConversation.updatedAt = Date.now();
-                saveConversationState();
+            if (!documentInfo?.document_id) {
+              throw new Error("সার্ভারের উত্তরে PDF-এর document ID পাওয়া যায়নি।");
+            }
+            const targetConversation = conversations.find((item) => item.id === conversationId);
+            if (targetConversation) {
+              if (!Array.isArray(targetConversation.documentIds)) targetConversation.documentIds = [];
+              if (!targetConversation.documentIds.includes(documentInfo.document_id)) {
+                targetConversation.documentIds.push(documentInfo.document_id);
+              }
+              if (!Array.isArray(targetConversation.selectedDocumentIds)) targetConversation.selectedDocumentIds = [];
+              if (!targetConversation.selectedDocumentIds.includes(documentInfo.document_id)) {
+                targetConversation.selectedDocumentIds.push(documentInfo.document_id);
+              }
+              if (!Array.isArray(targetConversation.documents)) targetConversation.documents = [];
+              targetConversation.documents = targetConversation.documents.filter(
+                (item) => item.document_id !== documentInfo.document_id
+              );
+              targetConversation.documents.push({
+                document_id: documentInfo.document_id,
+                filename: documentInfo.filename,
+                size_bytes: documentInfo.size_bytes,
+                page_count: documentInfo.page_count,
+                processing_status: documentInfo.processing_status || "ready"
+              });
+              targetConversation.uploadStatuses = (targetConversation.uploadStatuses || [])
+                .filter((item) => item.upload_id !== uploadId);
+              targetConversation.updatedAt = Date.now();
+              saveConversationState();
+              if (activeConversationId === conversationId) {
+                uploadedDocuments = uploadedDocuments
+                  .filter((item) => item.document_id !== documentInfo.document_id)
+                  .concat({ ...documentInfo, processing_status: documentInfo.processing_status || "ready" });
+                selectedDocumentIds = new Set(targetConversation.selectedDocumentIds);
+                renderDocuments(uploadedDocuments);
+                renderConversationDocumentAttachments();
+                renderSelectedDocumentContext();
               }
             }
             row.classList.remove("text-violet-100");
             row.classList.add("text-emerald-200");
             row.textContent = `${file.name} · ${response.message || "PDF প্রস্তুত।"}`;
           } catch (error) {
+            updateUploadStatus(conversationId, uploadId, {
+              status: "error",
+              error: error.message || "PDF প্রক্রিয়া করা যায়নি।"
+            });
             row.classList.remove("text-violet-100");
             row.classList.add("text-rose-200");
             row.textContent = `${file.name} · ${error.message || "PDF প্রক্রিয়া করা যায়নি।"}`;
@@ -2124,6 +2537,10 @@
             conversation.documentIds = conversation.documentIds.filter(
               (id) => id !== documentInfo.document_id
             );
+            conversation.selectedDocumentIds = (conversation.selectedDocumentIds || [])
+              .filter((id) => id !== documentInfo.document_id);
+            conversation.documents = (conversation.documents || [])
+              .filter((item) => item.document_id !== documentInfo.document_id);
             saveConversationState();
           }
           if (activeConversationId === conversationId) await loadDocuments();
@@ -2598,19 +3015,12 @@
         setWorkspacePanel("sources");
         byId("source-file").click();
       });
-      byId("attach-image-option").addEventListener("click", () => {
-        closeAttachmentMenu();
-        showGlobalMessage("ছবি সংযুক্তি বর্তমানে সমর্থিত নয়। আইনি নথির জন্য PDF উৎস যোগ করুন।", true);
-      });
-      byId("add-pdf-option").addEventListener("click", () => {
-        closeAttachmentMenu();
-        const conversation = conversations.find((item) => item.id === activeConversationId);
-        exportConversationPdf(conversation?.messages || []);
-      });
-      byId("export-chat-option").addEventListener("click", downloadConversationText);
-      byId("clear-chat-option").addEventListener("click", clearCurrentConversation);
       byId("source-file").addEventListener("change", (event) => uploadSource(event.target.files?.[0]));
       byId("document-file").addEventListener("change", (event) => uploadDocuments(event.target.files));
+      byId("select-all-documents").addEventListener("click", () => {
+        setDocumentSelection(uploadedDocuments.map((item) => item.document_id));
+      });
+      byId("clear-document-selection").addEventListener("click", () => setDocumentSelection([]));
       byId("document-dropzone").addEventListener("click", () => byId("document-file").click());
       byId("document-dropzone").addEventListener("keydown", (event) => {
         if (event.key === "Enter" || event.key === " ") {

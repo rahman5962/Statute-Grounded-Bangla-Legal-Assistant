@@ -1,0 +1,488 @@
+{
+  "title": "Statute-grounded legal query test set",
+  "description": "60 Bangla questions (20 per supported legal domain) validated against the current local search corpus. Each required_sections list names core citations that should appear; additional relevant sections may also be returned.",
+  "top_k": 3,
+  "usage": "Select the case domain in the app, submit its question, and compare the response status and citations with expected_status and required_sections. This checks retrieval behavior, not whether an answer is complete legal advice.",
+  "cases": [
+    {
+      "id": "LAB-01",
+      "domain": "labour_law",
+      "category": "wage-payment-deadline",
+      "question": "শ্রমিকের বেতন কত দিনের মধ্যে পরিশোধ করতে হয়?",
+      "expected_status": "success",
+      "required_sections": ["১২৩"]
+    },
+    {
+      "id": "LAB-02",
+      "domain": "labour_law",
+      "category": "unpaid-wages",
+      "question": "আমার দুই মাসের বেতন বাকি; বকেয়া মজুরি আদায়ে কী করতে পারি?",
+      "expected_status": "success",
+      "required_sections": ["১৩২"]
+    },
+    {
+      "id": "LAB-03",
+      "domain": "labour_law",
+      "category": "wage-deductions",
+      "question": "শ্রমিকের বেতন থেকে কর্তন করার অনুমোদিত কারণ কী কী?",
+      "expected_status": "success",
+      "required_sections": ["১২৫", "১৩০"]
+    },
+    {
+      "id": "LAB-04",
+      "domain": "labour_law",
+      "category": "overtime",
+      "question": "ওভারটাইম কাজ করলে অতিরিক্ত মজুরি কীভাবে হিসাব হবে?",
+      "expected_status": "success",
+      "required_sections": ["১০৮"]
+    },
+    {
+      "id": "LAB-05",
+      "domain": "labour_law",
+      "category": "minimum-wage",
+      "question": "শ্রমিকের ন্যূনতম মজুরি কে নির্ধারণ করে?",
+      "expected_status": "success",
+      "required_sections": ["১৩৮", "১৩৯", "১৪০"]
+    },
+    {
+      "id": "LAB-06",
+      "domain": "labour_law",
+      "category": "sick-leave",
+      "question": "একজন শ্রমিক বছরে কত দিন পীড়া-ছুটি পেতে পারেন?",
+      "expected_status": "success",
+      "required_sections": ["১১৬"]
+    },
+    {
+      "id": "LAB-07",
+      "domain": "labour_law",
+      "category": "casual-leave",
+      "question": "শ্রমিক বছরে কত দিন নৈমিত্তিক ছুটি পান?",
+      "expected_status": "success",
+      "required_sections": ["১১৫"]
+    },
+    {
+      "id": "LAB-08",
+      "domain": "labour_law",
+      "category": "annual-leave",
+      "question": "শ্রমিক বছরে কত দিন মজুরিসহ বাৎসরিক ছুটি পান?",
+      "expected_status": "success",
+      "required_sections": ["১১৭"]
+    },
+    {
+      "id": "LAB-09",
+      "domain": "labour_law",
+      "category": "weekly-holiday",
+      "question": "শ্রমিকের সাপ্তাহিক ছুটি না দিলে কী অধিকার আছে?",
+      "expected_status": "success",
+      "required_sections": ["১০৩", "১০৪"]
+    },
+    {
+      "id": "LAB-10",
+      "domain": "labour_law",
+      "category": "festival-holiday",
+      "question": "উৎসবের ছুটি এবং ওই সময়ের মজুরির নিয়ম কী?",
+      "expected_status": "success",
+      "required_sections": ["১১৮", "১১৯"]
+    },
+    {
+      "id": "LAB-11",
+      "domain": "labour_law",
+      "category": "working-hours",
+      "question": "শ্রমিকের দৈনিক ও সাপ্তাহিক কর্মঘণ্টা কত?",
+      "expected_status": "success",
+      "required_sections": ["১০০", "১০২"]
+    },
+    {
+      "id": "LAB-12",
+      "domain": "labour_law",
+      "category": "fire-safety",
+      "question": "কারখানায় আগুন লাগা ঠেকাতে কী নিরাপত্তা সতর্কতা থাকা উচিত?",
+      "expected_status": "success",
+      "required_sections": ["৬১", "৬২"]
+    },
+    {
+      "id": "LAB-13",
+      "domain": "labour_law",
+      "category": "workplace-safety",
+      "question": "কারখানায় ভবন ও যন্ত্রপাতির নিরাপত্তার দায়িত্ব কার?",
+      "expected_status": "success",
+      "required_sections": ["৬১"]
+    },
+    {
+      "id": "LAB-14",
+      "domain": "labour_law",
+      "category": "resignation",
+      "question": "শ্রমিক চাকরি ছাড়তে চাইলে কী নিয়ম মানতে হবে?",
+      "expected_status": "success",
+      "required_sections": ["২৭"]
+    },
+    {
+      "id": "LAB-15",
+      "domain": "labour_law",
+      "category": "final-settlement",
+      "question": "চাকরি শেষ হলে শ্রমিকের চূড়ান্ত পাওনা কত দিনের মধ্যে দিতে হয়?",
+      "expected_status": "success",
+      "required_sections": ["৩০"]
+    },
+    {
+      "id": "LAB-16",
+      "domain": "labour_law",
+      "category": "grievance-procedure",
+      "question": "শ্রমিক অভিযোগ করতে চাইলে কোন পদ্ধতি অনুসরণ করবেন?",
+      "expected_status": "success",
+      "required_sections": ["৩৩"]
+    },
+    {
+      "id": "LAB-17",
+      "domain": "labour_law",
+      "category": "termination-without-cause",
+      "question": "মালিক বিনা কারণে শ্রমিককে চাকরি থেকে বাদ দিলে কী প্রতিকার আছে?",
+      "expected_status": "success",
+      "required_sections": ["২৬"]
+    },
+    {
+      "id": "LAB-18",
+      "domain": "labour_law",
+      "category": "disciplinary-dismissal",
+      "question": "শ্রমিককে শাস্তিমূলকভাবে বরখাস্ত করার আগে কী পদ্ধতি অনুসরণ করতে হয়?",
+      "expected_status": "success",
+      "required_sections": ["২৩", "২৪"]
+    },
+    {
+      "id": "LAB-19",
+      "domain": "labour_law",
+      "category": "workplace-accident",
+      "question": "কর্মস্থলে দুর্ঘটনায় আহত শ্রমিক কী ক্ষতিপূরণ পেতে পারেন?",
+      "expected_status": "success",
+      "required_sections": ["১৫০", "১৫১"]
+    },
+    {
+      "id": "LAB-20",
+      "domain": "labour_law",
+      "category": "maternity-benefit",
+      "question": "নারী শ্রমিক মাতৃত্বকালীন প্রসূতি কল্যাণ সুবিধা কীভাবে পাবেন?",
+      "expected_status": "success",
+      "required_sections": ["৪৬", "৪৭"]
+    },
+    {
+      "id": "CON-01",
+      "domain": "consumer_rights",
+      "category": "expired-product",
+      "question": "মেয়াদোত্তীর্ণ খাবার বিক্রি করলে দোকানদারের বিরুদ্ধে কী ব্যবস্থা নেওয়া যায়?",
+      "expected_status": "success",
+      "required_sections": ["৫১"]
+    },
+    {
+      "id": "CON-02",
+      "domain": "consumer_rights",
+      "category": "undelivered-online-order",
+      "question": "অনলাইন বিক্রেতা প্রতিশ্রুত পণ্য সরবরাহ করেনি; ভোক্তা আইনে কোন ধারা?",
+      "expected_status": "success",
+      "required_sections": ["৪৫"]
+    },
+    {
+      "id": "CON-03",
+      "domain": "consumer_rights",
+      "category": "adulterated-product",
+      "question": "দোকানদার ভেজাল পণ্য বিক্রি করলে কী শাস্তি হতে পারে?",
+      "expected_status": "success",
+      "required_sections": ["৪১"]
+    },
+    {
+      "id": "CON-04",
+      "domain": "consumer_rights",
+      "category": "counterfeit-product",
+      "question": "নকল পণ্য আসল বলে বিক্রি করলে কী আইনগত ব্যবস্থা হয়?",
+      "expected_status": "success",
+      "required_sections": ["৫০"]
+    },
+    {
+      "id": "CON-05",
+      "domain": "consumer_rights",
+      "category": "weight-tampering",
+      "question": "দোকানদার ওজনে কারচুপি করলে কোথায় অভিযোগ করব?",
+      "expected_status": "success",
+      "required_sections": ["৪৬", "৪৭"]
+    },
+    {
+      "id": "CON-06",
+      "domain": "consumer_rights",
+      "category": "underweight-product",
+      "question": "প্রতিশ্রুত ওজনের চেয়ে কম পণ্য দিলে ভোক্তার কী করণীয়?",
+      "expected_status": "success",
+      "required_sections": ["৪৬"]
+    },
+    {
+      "id": "CON-07",
+      "domain": "consumer_rights",
+      "category": "overpricing",
+      "question": "পণ্যের গায়ের দামের চেয়ে বেশি নিলে কী করতে পারি?",
+      "expected_status": "success",
+      "required_sections": ["৪০"]
+    },
+    {
+      "id": "CON-08",
+      "domain": "consumer_rights",
+      "category": "missing-price-list",
+      "question": "পণ্যের মূল্যতালিকা প্রদর্শন না করলে কোন বিধান প্রযোজ্য?",
+      "expected_status": "success",
+      "required_sections": ["৩৮"]
+    },
+    {
+      "id": "CON-09",
+      "domain": "consumer_rights",
+      "category": "false-advertising",
+      "question": "বিজ্ঞাপনে পণ্য সম্পর্কে মিথ্যা তথ্য দিলে কী ব্যবস্থা নেওয়া যায়?",
+      "expected_status": "success",
+      "required_sections": ["৪৪"]
+    },
+    {
+      "id": "CON-10",
+      "domain": "consumer_rights",
+      "category": "defective-product",
+      "question": "ওয়ারেন্টি থাকা সত্ত্বেও দোকান সার্ভিস দিতে অস্বীকার করলে কী করব?",
+      "expected_status": "success",
+      "required_sections": ["৬২", "৬৬"]
+    },
+    {
+      "id": "CON-11",
+      "domain": "consumer_rights",
+      "category": "complaint-filing",
+      "question": "ভোক্তা অধিকার লঙ্ঘিত হলে কোথায় অভিযোগ করতে হয়?",
+      "expected_status": "success",
+      "required_sections": ["৬০"]
+    },
+    {
+      "id": "CON-12",
+      "domain": "consumer_rights",
+      "category": "complaint-deadline",
+      "question": "ভোক্তা অধিকার বিষয়ে অভিযোগ দায়েরের সময়সীমা কত?",
+      "expected_status": "success",
+      "required_sections": ["৬১"]
+    },
+    {
+      "id": "CON-13",
+      "domain": "consumer_rights",
+      "category": "complainant-fine-share",
+      "question": "ভোক্তা অভিযোগকারী কি জরিমানার কোনো অংশ পান?",
+      "expected_status": "success",
+      "required_sections": ["৭৬", "৬০"]
+    },
+    {
+      "id": "CON-14",
+      "domain": "consumer_rights",
+      "category": "prohibited-food-ingredients",
+      "question": "খাদ্যে নিষিদ্ধ দ্রব্য মেশালে কী শাস্তি হতে পারে?",
+      "expected_status": "success",
+      "required_sections": ["৪২"]
+    },
+    {
+      "id": "CON-15",
+      "domain": "consumer_rights",
+      "category": "stale-food",
+      "question": "রেস্টুরেন্টে বাসি খাবার দিলে কী ব্যবস্থা নেওয়া যায়?",
+      "expected_status": "success",
+      "required_sections": ["৫২"]
+    },
+    {
+      "id": "CON-16",
+      "domain": "consumer_rights",
+      "category": "wrong-online-product",
+      "question": "অনলাইন অর্ডারে ছবি এক পণ্য দেখিয়ে অন্য পণ্য পাঠালে কী ব্যবস্থা?",
+      "expected_status": "success",
+      "required_sections": ["৪৫"]
+    },
+    {
+      "id": "CON-17",
+      "domain": "consumer_rights",
+      "category": "complaint-fee",
+      "question": "ভোক্তা অধিকার অধিদপ্তরে অভিযোগ করতে কি কোনো ফি লাগে?",
+      "expected_status": "success",
+      "required_sections": ["৬০"]
+    },
+    {
+      "id": "CON-18",
+      "domain": "consumer_rights",
+      "category": "menu-price-mismatch",
+      "question": "রেস্টুরেন্টের মেনুতে এক দাম লিখে বিলে বেশি নিলে কী অভিযোগ করা যায়?",
+      "expected_status": "success",
+      "required_sections": ["৪০"]
+    },
+    {
+      "id": "CON-19",
+      "domain": "consumer_rights",
+      "category": "misleading-advertisement",
+      "question": "বিজ্ঞাপনে মিথ্যা তথ্য দিয়ে ক্রেতাকে প্রতারিত করলে কোন ধারা প্রযোজ্য?",
+      "expected_status": "success",
+      "required_sections": ["৪৪"]
+    },
+    {
+      "id": "CON-20",
+      "domain": "consumer_rights",
+      "category": "expired-beverage",
+      "question": "মেয়াদোত্তীর্ণ পানীয় বিক্রি করলে বিক্রেতার বিরুদ্ধে কী ব্যবস্থা হবে?",
+      "expected_status": "success",
+      "required_sections": ["৫১"]
+    },
+    {
+      "id": "CYB-01",
+      "domain": "cyber_law",
+      "category": "unauthorized-computer-access",
+      "question": "কেউ অনুমতি ছাড়া আমার কম্পিউটারে প্রবেশ করেছে; কোন ধারা প্রযোজ্য?",
+      "expected_status": "success",
+      "required_sections": ["১৮"]
+    },
+    {
+      "id": "CYB-02",
+      "domain": "cyber_law",
+      "category": "unauthorized-phone-access",
+      "question": "কেউ অনুমতি ছাড়া আমার মোবাইল ফোনে প্রবেশ করে ফাইল দেখছে; কী অপরাধ?",
+      "expected_status": "success",
+      "required_sections": ["১৮"]
+    },
+    {
+      "id": "CYB-03",
+      "domain": "cyber_law",
+      "category": "otp-financial-fraud",
+      "question": "বিকাশের OTP নিয়ে আমার অ্যাকাউন্ট থেকে টাকা চুরি করেছে; কী করব?",
+      "expected_status": "success",
+      "required_sections": ["২২", "২৪", "৪০"]
+    },
+    {
+      "id": "CYB-04",
+      "domain": "cyber_law",
+      "category": "phishing",
+      "question": "ভুয়া ওয়েবসাইটে ব্যাংকের তথ্য দিলে কী আইনি ব্যবস্থা হতে পারে?",
+      "expected_status": "success",
+      "required_sections": ["২২"]
+    },
+    {
+      "id": "CYB-05",
+      "domain": "cyber_law",
+      "category": "intimate-image-blackmail",
+      "question": "কেউ অন্তরঙ্গ ছবি প্রকাশের ভয় দেখিয়ে টাকা দাবি করছে; কী করব?",
+      "expected_status": "success",
+      "required_sections": ["২৫"]
+    },
+    {
+      "id": "CYB-06",
+      "domain": "cyber_law",
+      "category": "computer-data-damage",
+      "question": "কেউ কম্পিউটারের তথ্য মুছে দিলে সাইবার আইনে কী শাস্তি?",
+      "expected_status": "success",
+      "required_sections": ["১৯"]
+    },
+    {
+      "id": "CYB-07",
+      "domain": "cyber_law",
+      "category": "online-religious-hate",
+      "question": "অনলাইনে ধর্মীয় বিদ্বেষ ছড়িয়ে সহিংসতা উসকে দিলে কী ব্যবস্থা হয়?",
+      "expected_status": "success",
+      "required_sections": ["২৬"]
+    },
+    {
+      "id": "CYB-08",
+      "domain": "cyber_law",
+      "category": "cyber-crime-complaint",
+      "question": "সাইবার অপরাধের শিকার হলে কোথায় অভিযোগ করতে পারি?",
+      "expected_status": "success",
+      "required_sections": ["৪০"]
+    },
+    {
+      "id": "CYB-09",
+      "domain": "cyber_law",
+      "category": "cyber-case-appeal",
+      "question": "সাইবার অপরাধের মামলায় আপিল কোথায় করা যায়?",
+      "expected_status": "success",
+      "required_sections": ["৪১"]
+    },
+    {
+      "id": "CYB-10",
+      "domain": "cyber_law",
+      "category": "critical-infrastructure-access",
+      "question": "গুরুত্বপূর্ণ তথ্য পরিকাঠামোতে বে-আইনি প্রবেশের দণ্ড কী?",
+      "expected_status": "success",
+      "required_sections": ["১৭"]
+    },
+    {
+      "id": "CYB-11",
+      "domain": "cyber_law",
+      "category": "cyber-terrorism",
+      "question": "সাইবার সন্ত্রাস বলতে কী বোঝায় এবং কী শাস্তি হতে পারে?",
+      "expected_status": "success",
+      "required_sections": ["২৩"]
+    },
+    {
+      "id": "CYB-12",
+      "domain": "cyber_law",
+      "category": "unauthorized-e-transaction",
+      "question": "কেউ অনুমতি ছাড়া আমার অ্যাকাউন্ট থেকে ইলেকট্রনিক লেনদেন করেছে; কী করব?",
+      "expected_status": "success",
+      "required_sections": ["২২", "২৪"]
+    },
+    {
+      "id": "CYB-13",
+      "domain": "cyber_law",
+      "category": "device-search-and-seizure",
+      "question": "সাইবার অপরাধের তদন্তে পুলিশ মোবাইল বা কম্পিউটার জব্দ করতে পারে কি?",
+      "expected_status": "success",
+      "required_sections": ["৩৪", "৩৫"]
+    },
+    {
+      "id": "CYB-14",
+      "domain": "cyber_law",
+      "category": "joint-investigation",
+      "question": "সাইবার অপরাধ তদন্তে যৌথ তদন্ত দল গঠন করা যায় কি?",
+      "expected_status": "success",
+      "required_sections": ["৩২", "৩৩"]
+    },
+    {
+      "id": "CYB-15",
+      "domain": "cyber_law",
+      "category": "digital-forensics",
+      "question": "ডিজিটাল ফরেনসিক ল্যাবের কাজ কী?",
+      "expected_status": "success",
+      "required_sections": ["১০", "১১"]
+    },
+    {
+      "id": "CYB-16",
+      "domain": "cyber_law",
+      "category": "screenshot-as-evidence",
+      "question": "সাইবার মামলায় স্ক্রিনশট কি ডিজিটাল প্রমাণ হিসেবে ব্যবহার করা যায়?",
+      "expected_status": "success",
+      "required_sections": ["৩৬", "৪৩"]
+    },
+    {
+      "id": "CYB-17",
+      "domain": "cyber_law",
+      "category": "digital-information-preservation",
+      "question": "সাইবার তদন্তে ডিজিটাল তথ্য সংরক্ষণের বিধান কী?",
+      "expected_status": "success",
+      "required_sections": ["৩৬"]
+    },
+    {
+      "id": "CYB-18",
+      "domain": "cyber_law",
+      "category": "extraterritorial-cybercrime",
+      "question": "বিদেশে বসে বাংলাদেশে সাইবার অপরাধ করলে আইন প্রযোজ্য হবে কি?",
+      "expected_status": "success",
+      "required_sections": ["৪"]
+    },
+    {
+      "id": "CYB-19",
+      "domain": "cyber_law",
+      "category": "digital-signature-forgery",
+      "question": "কেউ ডিজিটাল স্বাক্ষর জাল করে চুক্তিপত্র বানালে কী ব্যবস্থা হয়?",
+      "expected_status": "success",
+      "required_sections": ["২১"]
+    },
+    {
+      "id": "CYB-20",
+      "domain": "cyber_law",
+      "category": "fake-account-fraud",
+      "question": "কেউ আমার নামে Fake Facebook Account খুলে মানুষের কাছে প্রতারণা করছে; কী করব?",
+      "expected_status": "success",
+      "required_sections": ["২১", "২২"]
+    }
+  ]
+}

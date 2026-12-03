@@ -57,6 +57,72 @@ def test_wage_withholding_selects_wage_claim_not_injury_compensation() -> None:
     assert [item["section_number"] for item in selected] == ["১৩২"]
 
 
+def test_english_unpaid_salary_pdf_fact_selects_wage_claim_section() -> None:
+    results = [
+        statute(
+            "১৩২",
+            "মজুরী হইতে কর্তন বা মজুরী বিলম্বে পরিশোধের কারণে উত্থিত দাবী",
+            "অনাদায়ী বা বিলম্বিত মজুরি আদায়ের জন্য শ্রম আদালতে দরখাস্ত",
+        ),
+        statute("১৫৫", "ক্ষতিপূরণ বন্টন", "মৃত শ্রমিকের জখমজনিত ক্ষতিপূরণ"),
+    ]
+
+    selected = main._select_relevant_statutes(
+        "এই PDF-এ কী ঘটেছে, প্রাসঙ্গিক আইন কী বলে? "
+        "The October salary had not been paid and the employee asked payroll.",
+        results,
+    )
+
+    assert [item["section_number"] for item in selected] == ["১৩২"]
+
+
+def test_specific_online_fraud_signal_beats_incidental_employment_details() -> None:
+    decision = main.inspect_domain_text(
+        "একজন কর্মচারী চাকরিজীবী হিসেবে অনলাইন প্রতারণার অভিযোগ করেছেন।"
+    )
+
+    assert decision.domain == "cyber_law"
+    assert set(decision.domains) == {"cyber_law", "labour_law"}
+
+
+def test_search_routes_a_clear_domain_mismatch_to_the_matching_law(monkeypatch) -> None:
+    relevant = {
+        **statute(
+            "১৩৮",
+            "নিম্নতম মজুরী বোর্ড প্রতিষ্ঠা",
+            "নিম্নতম মজুরী বোর্ড প্রতিষ্ঠা ও শ্রমিকের ন্যূনতম মজুরি নির্ধারণ",
+        ),
+        "domain": "labour_law",
+        "act_name": "বাংলাদেশ শ্রম আইন, ২০০৬",
+    }
+
+    class LabourCollection:
+        def count(self) -> int:
+            return 1
+
+        def query(self, **kwargs):
+            assert kwargs["where"] == {"domain": "labour_law"}
+            return {
+                "documents": [[relevant["content"]]],
+                "metadatas": [[relevant]],
+                "distances": [[0.2]],
+            }
+
+    monkeypatch.setattr(main, "get_vector_collection", LabourCollection)
+    result = main._run_search(
+        main.SearchRequest(
+            query="শ্রমিকের ন্যূনতম মজুরি কে নির্ধারণ করে?",
+            domain="cyber_law",
+        ),
+        log_success=False,
+    )
+
+    assert result["status"] == "success"
+    assert result["domain_routed_from"] == "cyber_law"
+    assert result["domain_routed_to"] == "labour_law"
+    assert result["results"][0]["section_number"] == "১৩৮"
+
+
 def test_consumer_remedy_query_adds_only_its_related_procedure_section() -> None:
     results = [
         {
@@ -83,6 +149,56 @@ def test_consumer_remedy_query_adds_only_its_related_procedure_section() -> None
     )
 
     assert [item["section_number"] for item in selected] == ["৫১", "৬৬"]
+
+
+def test_plain_language_underweight_query_selects_weight_penalty_section() -> None:
+    results = [
+        {
+            **statute(
+                "২৭",
+                "দোকান সাময়িকভাবে বন্ধের নির্দেশ",
+                "ভোক্তা অধিকার বিরোধী কার্য",
+            ),
+            "domain": "consumer_rights",
+        },
+        {
+            **statute(
+                "৪৬",
+                "ওজনে কারচুপির দণ্ড",
+                "প্রতিশ্রুত ওজন অপেক্ষা কম পণ্য সরবরাহ",
+            ),
+            "domain": "consumer_rights",
+        },
+        {
+            **statute(
+                "৪৭",
+                "বাটখারা বা ওজন পরিমাপক যন্ত্রে কারচুপির দণ্ড",
+                "ওজন পরিমাপের যন্ত্রে কারচুপি",
+            ),
+            "domain": "consumer_rights",
+        },
+        {
+            **statute(
+                "৭৬",
+                "অভিযোগ এবং জরিমানার টাকায় অভিযোগকারীর অংশ",
+                "অভিযোগ দায়ের",
+            ),
+            "domain": "consumer_rights",
+        },
+        {
+            **statute("৬৬", "দেওয়ানী প্রতিকার", "দেওয়ানী প্রতিকারের বিধান"),
+            "domain": "consumer_rights",
+        },
+    ]
+
+    selected = main._select_relevant_statutes(
+        "একটি দোকান ১ কেজি পণ্যের দাম নিয়েছে, কিন্তু মেপে ৯০০ গ্রাম দিয়েছে। "
+        "ভোক্তা অধিকার সংরক্ষণ আইন অনুযায়ী কী ধরনের অধিকার লঙ্ঘন হতে পারে? "
+        "করণীয় এবং কী প্রমাণ রাখা উচিত বলুন।",
+        results,
+    )
+
+    assert [item["section_number"] for item in selected] == ["৪৬", "৬৬"]
 
 
 def test_cyber_query_selects_fraud_and_hacking_not_blackmail() -> None:
@@ -249,3 +365,324 @@ def test_pdf_summary_omits_pages_without_query_evidence() -> None:
         [{"page_number": 1, "text": "অন্য একটি বিষয়ে সাধারণ আলোচনা"}],
         "ওভারটাইম ভাতা",
     ) == []
+
+
+def test_plain_bangla_unpaid_wage_query_selects_wage_claim_and_action_plan() -> None:
+    wage_claim = {
+        **statute(
+            "১৩২",
+            "মজুরী হইতে কর্তন বা মজুরী বিলম্বে পরিশোধের কারণে উত্থিত দাবী",
+            "বিলম্বিত মজুরি আদায়ের আবেদন",
+        ),
+    }
+    unrelated = statute("১৫১", "ক্ষতিপূরণ পরিমাণ", "দুর্ঘটনায় ক্ষতিপূরণ")
+    query = "আমার মালিক গত দুই মাস ধরে বেতন দিচ্ছে না। আমি কী করতে পারি?"
+
+    assert main._select_relevant_statutes(query, [wage_claim, unrelated]) == [wage_claim]
+    assert main._requests_action_plan(query)
+
+
+def test_wage_deadline_and_deduction_queries_select_their_exact_topics() -> None:
+    deadline = statute("১২৩", "মজুরী পরিশোধের সময়", "মজুরি প্রদানের সময়সীমা")
+    deduction = statute("১২৫", "মজুরী হইতে কর্তনযোগ্য বিষয়াদি", "বৈধ কর্তনের তালিকা")
+    other_deduction = statute("১৩০", "মজুরী হইতে অন্যান্য কর্তন", "অন্যান্য কর্তন")
+    unrelated = statute("১১১", "কাজের সময়ের নোটিশ", "কর্মঘণ্টার নোটিশ")
+
+    assert main._select_relevant_statutes(
+        "শ্রমিকের বেতন কত দিনের মধ্যে পরিশোধ করতে হয়?",
+        [deadline, unrelated],
+    ) == [deadline]
+    assert main._select_relevant_statutes(
+        "মালিক কি ইচ্ছামতো শ্রমিকের বেতন কেটে রাখতে পারে?",
+        [deduction, other_deduction, unrelated],
+    ) == [deduction, other_deduction]
+
+
+def test_resignation_and_no_cause_termination_use_normalized_exact_titles() -> None:
+    resignation = statute(
+        "২৭", "শ্রমিক  কর্তৃক চাকুরীর অবসান", "শ্রমিক লিখিত নোটিশ দিয়ে ইস্তফা দিতে পারেন"
+    )
+    termination = statute(
+        "২৬",
+        "বরখাস্ত, ইত্যাদি ব্যতীত অন্যভাবে মালিক কর্তৃক শ্রমিকের চাকুরীর অবসান",
+        "কারণ ছাড়া স্থায়ী শ্রমিকের চাকরির অবসানের বিধান",
+    )
+    disciplinary = statute("২৪", "শাস্তির পদ্ধতি", "অসদাচরণের শাস্তি")
+
+    assert main._select_relevant_statutes(
+        "একজন শ্রমিক নিজে চাকরি ছেড়ে দিতে চাইলে কী নিয়ম অনুসরণ করবে?",
+        [resignation, termination],
+    ) == [resignation]
+    assert main._select_relevant_statutes(
+        "মালিক কোনো কারণ ছাড়াই শ্রমিককে চাকরি থেকে বাদ দিতে পারে কি?",
+        [termination, disciplinary],
+    ) == [termination]
+
+
+def test_wrong_product_delivery_selects_consumer_supply_provision() -> None:
+    supply = {
+        **statute(
+            "৪৫",
+            "প্রতিশ্রুত পণ্য বা সেবা যথাযথভাবে বিক্রয় বা সরবরাহ না করিবার দণ্ড",
+            "প্রতিশ্রুত পণ্য সরবরাহের বিধান",
+        ),
+        "domain": "consumer_rights",
+    }
+    unrelated = {
+        **statute("৪৯", "দৈর্ঘ্য পরিমাপের কার্যে কারচুপির দণ্ড", "পণ্যের দৈর্ঘ্য"),
+        "domain": "consumer_rights",
+    }
+
+    assert main._select_relevant_statutes(
+        "অনলাইনে এক পণ্যের ছবি দেখিয়ে অন্য পণ্য পাঠালে কী ব্যবস্থা নেওয়া যায়?",
+        [supply, unrelated],
+    ) == [supply]
+
+
+def test_common_leave_and_workplace_safety_queries_select_related_sections() -> None:
+    sick_leave = statute("১১৬", "পীড়া-ছুটি", "অসুস্থতাজনিত ছুটির বিধান")
+    weekly_leave = statute("১০৩", "সাপ্তাহিক ছুটি", "সাপ্তাহিক বিশ্রাম")
+    fire_safety = statute(
+        "৬২",
+        "অগ্নিকান্ড সম্পর্কে সতর্কতা অবলম্বন",
+        "অগ্নিকাণ্ডে নিরাপত্তামূলক ব্যবস্থা",
+    )
+    unrelated = statute("১৩৯", "নিম্নতম মজুরী হারের সুপারিশ", "মজুরি")
+
+    assert main._select_relevant_statutes(
+        "শ্রমিক অসুস্থ হলে কত দিনের অসুস্থতাজনিত ছুটি পাবে?",
+        [sick_leave, unrelated],
+    ) == [sick_leave]
+    assert main._select_relevant_statutes(
+        "শ্রমিকের সাপ্তাহিক ছুটি না দিলে কী করা যাবে?",
+        [weekly_leave, unrelated],
+    ) == [weekly_leave]
+    assert main._select_relevant_statutes(
+        "কারখানায় আগুন লাগলে শ্রমিকের নিরাপত্তার জন্য কী ব্যবস্থা থাকা উচিত?",
+        [fire_safety, unrelated],
+    ) == [fire_safety]
+
+
+def test_consumer_price_and_defective_product_queries_are_scoped() -> None:
+    price_list = {
+        **statute(
+            "৩৮",
+            "মূল্যের তালিকা প্রদর্শন না করিবার দণ্ড",
+            "দোকানে মূল্যতালিকা প্রদর্শন করতে হবে",
+        ),
+        "domain": "consumer_rights",
+    }
+    defect_inspection = {
+        **statute("৬২", "পণ্যের ত্রুটি পরীক্ষা", "পণ্যের ত্রুটি পরীক্ষা করা যাবে"),
+        "domain": "consumer_rights",
+    }
+    civil_remedy = {
+        **statute("৬৬", "দেওয়ানী প্রতিকার", "ক্ষতিগ্রস্ত ভোক্তার দেওয়ানি প্রতিকার"),
+        "domain": "consumer_rights",
+    }
+    unrelated = {
+        **statute("৪০", "মূল্যের অধিক মূল্যে বিক্রয়", "অতিরিক্ত দাম"),
+        "domain": "consumer_rights",
+    }
+
+    assert main._select_relevant_statutes(
+        "পণ্যের গায়ে কোনো মূল্য লেখা না থাকলে সেটি কেনা কি উচিত?",
+        [price_list, unrelated],
+    ) == [price_list]
+    assert main._select_relevant_statutes(
+        "পণ্য কেনার পর ত্রুটি পাওয়া গেলে টাকা ফেরত চাওয়া যাবে কি?",
+        [defect_inspection, civil_remedy, unrelated],
+    ) == [defect_inspection, civil_remedy]
+
+
+def test_cyber_otp_theft_and_device_seizure_select_targeted_sections() -> None:
+    results = [
+        {
+            **statute("২২", "সাইবার স্পেসে প্রতারণার অপরাধ ও দণ্ড", "সাইবার প্রতারণা"),
+            "domain": "cyber_law",
+        },
+        {
+            **statute(
+                "২৪",
+                "আইনানুগ কর্তৃত্ব বহির্ভূত ই-ট্রানজেকশনের অপরাধ ও দণ্ড",
+                "অননুমোদিত ই-ট্রানজেকশন",
+            ),
+            "domain": "cyber_law",
+        },
+        {
+            **statute("৩৪", "পরোয়ানার মাধ্যমে তল্লাশি ও জব্দ", "তল্লাশি ও জব্দ"),
+            "domain": "cyber_law",
+        },
+        {
+            **statute(
+                "৩৫",
+                "বেআইনি প্রবেশ বা অনুপ্রবেশ বা হ্যাকিং এর ক্ষেত্রে তল্লাশি ও জব্দ",
+                "তল্লাশি ও জব্দ",
+            ),
+            "domain": "cyber_law",
+        },
+        {
+            **statute("১৮", "কম্পিউটারে বে-আইনি প্রবেশ ও দণ্ড", "অননুমোদিত প্রবেশ"),
+            "domain": "cyber_law",
+        },
+    ]
+
+    otp_theft = main._select_relevant_statutes(
+        "কেউ বিকাশের OTP নিয়ে আমার অ্যাকাউন্ট থেকে টাকা চুরি করেছে।",
+        results,
+    )
+    device_seizure = main._select_relevant_statutes(
+        "সাইবার অপরাধের তদন্তে পুলিশ Computer, Mobile বা Digital Device জব্দ করতে পারে কি?",
+        results,
+    )
+
+    assert [item["section_number"] for item in otp_theft] == ["২২", "২৪"]
+    assert [item["section_number"] for item in device_seizure] == ["৩৪", "৩৫"]
+
+
+def test_cyber_photo_and_fake_account_queries_are_domain_scoped() -> None:
+    cyber_photo = {
+        **statute(
+            "২৫",
+            "যৌন হয়রানি, ব্ল্যাকমেইলিং বা অশ্লীল বিষয়বস্তু প্রকাশ সংক্রান্ত অপরাধ ও দণ্ড",
+            "অশ্লীল বিষয়বস্তু প্রকাশ বা ব্ল্যাকমেইলিং",
+        ),
+        "domain": "cyber_law",
+    }
+    identity_fraud = {
+        **statute("২১", "সাইবার স্পেসে জালিয়াতির অপরাধ ও দণ্ড", "ডিজিটাল জালিয়াতি"),
+        "domain": "cyber_law",
+    }
+    fraud = {
+        **statute("২২", "সাইবার স্পেসে প্রতারণার অপরাধ ও দণ্ড", "সাইবার প্রতারণা"),
+        "domain": "cyber_law",
+    }
+    unrelated = {
+        **statute("১৮", "কম্পিউটারে বে-আইনি প্রবেশ ও দণ্ড", "অননুমোদিত প্রবেশ"),
+        "domain": "cyber_law",
+    }
+    photo_query = "কেউ আমার অন্তরঙ্গ ছবি প্রকাশের ভয় দেখিয়ে টাকা দাবি করছে।"
+    fake_account_query = (
+        "কেউ আমার নামে Fake Facebook Account খুলে মানুষের কাছে প্রতারণা করছে।"
+    )
+
+    assert main.inspect_domain_text(
+        photo_query, preferred_domain="cyber_law"
+    ).allowed
+    assert main._select_relevant_statutes(
+        photo_query, [cyber_photo, unrelated]
+    ) == [cyber_photo]
+    assert {
+        item["section_number"]
+        for item in main._select_relevant_statutes(
+            fake_account_query,
+            [identity_fraud, fraud, unrelated],
+        )
+    } == {"২১", "২২"}
+
+
+def test_topic_retrieval_uses_statute_anchors_and_domain_scope() -> None:
+    generic_photo_rules = main._matched_topic_rules(
+        "কেউ আমার ব্যক্তিগত ছবি অনুমতি ছাড়া অনলাইনে প্রকাশ করলে কী করব?",
+        {"cyber_law"},
+    )
+    explicit_blackmail_rules = main._matched_topic_rules(
+        "কেউ আমার অন্তরঙ্গ ছবি প্রকাশের ভয় দেখিয়ে টাকা দাবি করছে।",
+        {"cyber_law"},
+    )
+
+    assert "cyber_blackmail" not in {
+        name for name, _ in generic_photo_rules
+    }
+    assert "cyber_blackmail" in {
+        name for name, _ in explicit_blackmail_rules
+    }
+    assert "wage_payment_deadline" not in {
+        name for name, _ in explicit_blackmail_rules
+    }
+    assert "প্রসূতি কল্যাণ সুবিধা" in main.TOPIC_RETRIEVAL_QUERIES["maternity"]
+
+
+def test_exact_topic_match_keeps_relevant_section_below_embedding_cutoff(
+    monkeypatch,
+) -> None:
+    relevant = {
+        "section_number": "১২৩",
+        "section_title": "মজুরী পরিশোধের সময়",
+        "domain": "labour_law",
+        "domain_bn": "বাংলাদেশ শ্রম আইন",
+        "act_name": "বাংলাদেশ শ্রম আইন, ২০০৬",
+        "chapter": "মজুরি",
+        "legal_status": "সংশোধিত",
+        "amendment_provenance": "",
+    }
+    unrelated = {
+        **relevant,
+        "section_number": "১১৬",
+        "section_title": "পীড়া-ছুটি",
+    }
+
+    class LowSimilarityCollection:
+        def count(self) -> int:
+            return 2
+
+        def query(self, **kwargs):
+            assert kwargs["query_texts"] == [
+                main.TOPIC_RETRIEVAL_QUERIES["wage_payment_deadline"]
+            ]
+            return {
+                "documents": [["মজুরী পরিশোধের সময়", "পীড়া-ছুটি"]],
+                "metadatas": [[relevant, unrelated]],
+                "distances": [[0.59, 0.61]],
+            }
+
+    monkeypatch.setattr(main, "get_vector_collection", LowSimilarityCollection)
+    result = main._run_search(
+        main.SearchRequest(
+            query="শ্রমিকের বেতন কত দিনের মধ্যে পরিশোধ করতে হয়?",
+            domain="labour_law",
+        ),
+        log_success=False,
+    )
+
+    assert result["status"] == "success"
+    assert [item["section_number"] for item in result["results"]] == ["১২৩"]
+
+
+def test_selected_domain_allows_a_clearly_mapped_plain_language_query(
+    monkeypatch,
+) -> None:
+    limitation = {
+        "section_number": "৬১",
+        "section_title": "তামাদি",
+        "domain": "consumer_rights",
+        "domain_bn": "ভোক্তা অধিকার আইন",
+        "act_name": "ভোক্তা অধিকার সংরক্ষণ আইন, ২০০৯",
+        "chapter": "সপ্তম অধ্যায়",
+        "legal_status": "Active",
+        "amendment_provenance": "",
+    }
+
+    class LowSimilarityCollection:
+        def count(self) -> int:
+            return 1
+
+        def query(self, **kwargs):
+            assert kwargs["where"] == {"domain": "consumer_rights"}
+            return {
+                "documents": [["ভোক্তা অভিযোগের তামাদি"]],
+                "metadatas": [[limitation]],
+                "distances": [[0.64]],
+            }
+
+    monkeypatch.setattr(main, "get_vector_collection", LowSimilarityCollection)
+    result = main._run_search(
+        main.SearchRequest(
+            query="অভিযোগের সময়সীমা কত?",
+            domain="consumer_rights",
+        ),
+        log_success=False,
+    )
+
+    assert result["status"] == "success"
+    assert [item["section_number"] for item in result["results"]] == ["৬১"]

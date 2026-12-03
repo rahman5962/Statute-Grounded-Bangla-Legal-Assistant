@@ -109,6 +109,7 @@ SEARCH_STOPWORDS = {
 GENERIC_RELEVANCE_TERMS = {
     "শ্রম", "শ্রমিক", "কর্মচারী", "ভোক্তা", "পণ্য", "সাইবার", "অনলাইন",
     "ইন্টারনেট", "আইডি", "আইন", "আইনের", "বাংলাদেশ", "ধারা", "হিসাব",
+    "সুরক্ষা", "সুরক্ষা আইন",
     "করনীয়", "করণীয়", "করণীয়", "ব্যবস্থা", "কীভাবে", "কিভাবে",
     "দণ্ড", "দন্ড", "শাস্তি", "জরিমানা", "penalty", "punishment", "fine",
 }
@@ -124,19 +125,213 @@ TOPIC_RELEVANCE_RULES = (
         ("মেয়াদোত্তীর্ণ", "মেয়াদোত্তীর্ণ", "মেয়াদ উত্তীর্ণ", "মেয়াদ উত্তীর্ণ", "expired"),
     ),
     (
+        "undelivered_product",
+        (
+            "পণ্য সরবরাহ করেনি",
+            "পণ্য সরবরাহ করা হয়নি",
+            "পণ্য সরবরাহ করা হয়নি",
+            "পণ্য পাইনি",
+            "ভুল পণ্য",
+            "ভুল পণ্য পাঠালে",
+            "অন্য পণ্য পাঠিয়েছে",
+            "অন্য পণ্য পাঠিয়েছে",
+            "অন্য পণ্য পাঠালে",
+            "ছবি দেখিয়ে অন্য পণ্য",
+            "ছবি দেখিয়ে অন্য পণ্য",
+            "পণ্য পৌঁছায়নি",
+            "পণ্য পৌঁছায়নি",
+            "ডেলিভারি দেয়নি",
+            "ডেলিভারি দেয়নি",
+            "বিক্রেতা যোগাযোগ বন্ধ",
+            "যোগাযোগ বন্ধ",
+            "যোগাযোগ করছে না",
+            "seller stopped responding",
+            "seller stopped contact",
+            "not been delivered",
+            "not delivered",
+            "not as described",
+            "wrong product",
+            "undelivered",
+            "delivery not received",
+            "promised delivery",
+            "refused to return",
+            "refund refused",
+            "refused refund",
+        ),
+        (
+            "প্রতিশ্রুত পণ্য বা সেবা যথাযথভাবে বিক্রয় বা সরবরাহ না করিবার দণ্ড",
+        ),
+    ),
+    (
         "cyber_fraud",
-        ("প্রতারণা", "প্রতারিত", "fraud", "scam", "phishing"),
+        (
+            "প্রতারণা", "প্রতারিত", "ওটিপি", "otp", "বিকাশ", "নগদ",
+            "মোবাইল ব্যাংকিং", "টাকা চুরি", "চাকরির বিজ্ঞাপন দিয়ে টাকা",
+            "চাকরির বিজ্ঞাপন দিয়ে টাকা", "চাকরির নামে টাকা",
+            "ভুয়া ওয়েবসাইট", "ভুয়া ওয়েবসাইট", "ব্যাংকের তথ্য সংগ্রহ",
+            "ইলেকট্রনিক লেনদেন", "অননুমোদিত লেনদেন",
+            "অনুমতি ছাড়া লেনদেন", "অনুমতি ছাড়া লেনদেন",
+            "online job scam", "online job fraud", "fake website",
+            "fraud", "scam", "phishing",
+        ),
         ("প্রতারণা", "fraud", "scam", "phishing"),
     ),
     (
         "cyber_hacking",
-        ("হ্যাক", "অননুমোদিত প্রবেশ", "অনুপ্রবেশ", "hack", "hacking", "unauthorized access"),
-        ("হ্যাক", "অননুমোদিত প্রবেশ", "অনুপ্রবেশ", "hack", "unauthorized access"),
+        (
+            "হ্যাক", "অননুমোদিত প্রবেশ", "অনুপ্রবেশ", "বে-আইনি প্রবেশ",
+            "বেআইনি প্রবেশ", "তথ্য চুরি", "তথ্য চুরি করেছে",
+            "অনুমতি ছাড়া প্রবেশ", "অনুমতি ছাড়া প্রবেশ",
+            "অবৈধভাবে প্রবেশ", "মোবাইল ফোনে প্রবেশ",
+            "unauthorized phone access",
+            "database theft", "data theft", "hack", "hacking",
+            "unauthorized access",
+        ),
+        (
+            "হ্যাক", "অননুমোদিত প্রবেশ", "অনুপ্রবেশ", "বে-আইনি প্রবেশ",
+            "বেআইনি প্রবেশ", "hack", "unauthorized access",
+        ),
     ),
     (
         "cyber_blackmail",
+        (
+            "ব্ল্যাকমেইল", "সেক্সটর্শন", "রিভেঞ্জ পর্ন",
+            "যৌন হয়রানি", "যৌন হয়রানি", "অন্তরঙ্গ ছবি",
+            "অশ্লীল ছবি", "যৌন উদ্দীপক ছবি",
+            "ছবি ছড়িয়ে দেওয়ার ভয়", "ছবি ছড়িয়ে দেওয়ার ভয়",
+            "sexual deepfake", "deepfake porn", "sexually explicit image",
+            "blackmail", "sextortion", "revenge porn",
+        ),
         ("ব্ল্যাকমেইল", "সেক্সটর্শন", "রিভেঞ্জ পর্ন", "যৌন হয়রানি", "যৌন হয়রানি", "blackmail", "sextortion"),
-        ("ব্ল্যাকমেইল", "সেক্সটর্শন", "রিভেঞ্জ পর্ন", "যৌন হয়রানি", "যৌন হয়রানি", "blackmail", "sextortion"),
+    ),
+    (
+        "cyber_identity_fraud",
+        (
+            "আমার নামে fake", "আমার নামে ভুয়া", "আমার নামে ভুয়া",
+            "ভুয়া অ্যাকাউন্ট", "ভুয়া অ্যাকাউন্ট", "নকল অ্যাকাউন্ট",
+            "fake account", "fake facebook", "পরিচয় ব্যবহার করে প্রতারণা",
+            "পরিচয় ব্যবহার করে প্রতারণা", "identity theft", "impersonation",
+        ),
+        ("সাইবার স্পেসে জালিয়াতির অপরাধ",),
+    ),
+    (
+        "cyber_digital_forgery",
+        (
+            "digital signature", "ডিজিটাল স্বাক্ষর", "ডিজিটাল স্বাক্ষর জাল",
+            "digital document forgery", "জাল ডিজিটাল ডকুমেন্ট",
+        ),
+        ("সাইবার স্পেসে জালিয়াতির অপরাধ",),
+    ),
+    (
+        "cyber_hate",
+        (
+            "ধর্মীয় বিদ্বেষ", "ধর্মীয় বিদ্বেষ", "ধর্মীয় ঘৃণা", "ধর্মীয় ঘৃণা",
+            "জাতিগত বিদ্বেষ", "সাম্প্রদায়িক সহিংসতা", "সাম্প্রদায়িক সহিংসতা",
+            "hate speech", "religious hatred", "ethnic hatred",
+        ),
+        ("ধর্মীয় বা জাতিগত বিষয়ে সহিংসতা", "ধর্মীয় বা জাতিগত বিষয়ে ঘৃণা"),
+    ),
+    (
+        "cyber_procedure",
+        (
+            "সাইবার অপরাধের অভিযোগ", "সাইবার অপরাধের শিকার",
+            "সাইবার মামলার আপিল", "সাইবার অপরাধের বিচার",
+            "cyber crime complaint", "cyber case appeal",
+        ),
+        ("মামলা দায়ের ও অপরাধ বিচারার্থ গ্রহণ", "অপরাধের বিচার ও আপিল"),
+    ),
+    (
+        "cyber_critical_infrastructure",
+        (
+            "গুরুত্বপূর্ণ তথ্য পরিকাঠামো", "গুরুত্বপূর্ণ তথ্য অবকাঠামো",
+            "গুরুত্বপূর্ণ সরকারি তথ্য পরিকাঠামো",
+            "critical information infrastructure", "critical infrastructure",
+        ),
+        ("গুরুত্বপূর্ণ তথ্য পরিকাঠামো",),
+    ),
+    (
+        "cyber_terrorism",
+        ("সাইবার সন্ত্রাস", "cyber terrorism", "cyberterrorism"),
+        ("সাইবার সন্ত্রাসী কার্য সংঘটনের অপরাধ",),
+    ),
+    (
+        "cyber_e_transaction",
+        (
+            "অননুমোদিত ই-ট্রানজেকশন", "অনুমতি ছাড়া লেনদেন",
+            "অনুমতি ছাড়া লেনদেন", "অননুমোদিত লেনদেন",
+            "ওটিপি নিয়ে টাকা চুরি", "ওটিপি নিয়ে টাকা চুরি",
+            "ওটিপি নিয়ে", "ওটিপি নিয়ে", "otp নিয়ে", "otp নিয়ে",
+            "অ্যাকাউন্ট থেকে ইলেকট্রনিক লেনদেন",
+            "অনুমতি ছাড়া আমার অ্যাকাউন্ট",
+            "অনুমতি ছাড়া আমার অ্যাকাউন্ট",
+            "unauthorized e-transaction", "unauthorized payment",
+            "unauthorized electronic transaction",
+        ),
+        ("আইনানুগ কর্তৃত্ব বহির্ভূত ই-ট্রানজেকশনের অপরাধ",),
+    ),
+    (
+        "cyber_computer_damage",
+        (
+            "কম্পিউটারের তথ্য মুছে", "ডাটাবেজ থেকে তথ্য মুছে",
+            "ডেটাবেজ থেকে তথ্য মুছে", "ফাইল নষ্ট", "ফাইল মুছে",
+            "গুরুত্বপূর্ণ তথ্য মুছে", "তথ্য মুছে দিয়েছে", "তথ্য মুছে দিয়েছে",
+            "ওয়েবসাইট হ্যাক করে তথ্য মুছে", "ওয়েবসাইট হ্যাক করে তথ্য মুছে",
+            "সেবা বন্ধ করে দিয়েছে", "সেবা বন্ধ করে দিয়েছে",
+            "malware", "data destruction", "computer system damage",
+        ),
+        ("কম্পিউটার, কম্পিউটার সিস্টেম ও সাইবার স্পেসের ভৌত অবকাঠামো",),
+    ),
+    (
+        "cyber_investigation",
+        (
+            "সাইবার অপরাধ তদন্তের দায়িত্ব", "সাইবার অপরাধ তদন্তের দায়িত্ব",
+            "তদন্তের দায়িত্ব কার", "তদন্তের দায়িত্ব কার",
+            "তদন্তকারী অফিসার", "যৌথ তদন্ত", "তদন্তের সময়সীমা",
+            "তদন্তের সময়সীমা", "cybercrime investigation",
+            "cybercrime investigation team", "joint investigation",
+        ),
+        ("তদন্ত",),
+    ),
+    (
+        "cyber_search_seizure",
+        (
+            "মোবাইল জব্দ", "কম্পিউটার জব্দ", "ডিভাইস জব্দ",
+            "mobile device জব্দ", "computer or mobile device",
+            "device জব্দ", "তল্লাশি ও জব্দ", "search and seizure",
+            "seize a device",
+        ),
+        ("তল্লাশি ও জব্দ", "বেআইনি প্রবেশ বা অনুপ্রবেশ বা হ্যাকিং"),
+    ),
+    (
+        "cyber_forensics",
+        ("ডিজিটাল ফরেনসিক", "digital forensic", "forensic lab"),
+        ("ডিজিটাল ফরেনসিক ল্যাব",),
+    ),
+    (
+        "cyber_evidence",
+        (
+            "ডিজিটাল প্রমাণ", "স্ক্রিনশট প্রমাণ", "স্ক্রিনশট কি প্রমাণ",
+            "প্রমাণ হিসেবে ব্যবহার", "screenshot", "screenshot as evidence",
+            "digital evidence",
+        ),
+        ("তথ্য সংরক্ষণ", "সাক্ষ্যগত মুল্য"),
+    ),
+    (
+        "cyber_extraterritorial",
+        (
+            "বিদেশে বসে", "বিদেশ থেকে", "বিদেশে অবস্থান",
+            "বিদেশে থাকা ব্যক্তি", "foreign country", "outside bangladesh",
+        ),
+        ("আইনের অতিরাষ্ট্রিক প্রয়োগ",),
+    ),
+    (
+        "cyber_evidence_preservation",
+        (
+            "তথ্য-উপাত্ত সংরক্ষণ", "তথ্য উপাত্ত সংরক্ষণ",
+            "ডিজিটাল প্রমাণ সংরক্ষণ", "digital evidence preservation",
+            "preserve digital evidence",
+        ),
+        ("তথ্য সংরক্ষণ",),
     ),
     (
         "consumer_adulteration",
@@ -146,12 +341,231 @@ TOPIC_RELEVANCE_RULES = (
     (
         "counterfeit_product",
         ("নকল পণ্য", "counterfeit", "fake product"),
-        ("নকল পণ্য", "counterfeit", "fake product"),
+        ("পণ্যের নকল", "নকল প্রস্তুত", "counterfeit", "fake product"),
+    ),
+    (
+        "weight_tampering",
+        ("ওজনে কারচুপি", "বাটখারায় কারচুপি", "deceptive weight", "weight tampering"),
+        ("ওজনে কারচুপির দণ্ড", "বাটখারা বা ওজন পরিমাপক যন্ত্রে কারচুপির দণ্ড"),
+    ),
+    (
+        "underweight_product",
+        (
+            "কম ওজন",
+            "ওজন কম",
+            "ওজনে কম",
+            "কম ওজনে",
+            "প্রতিশ্রুত ওজন",
+            "ওজনের চেয়ে কম",
+            "ওজনের চেয়ে কম",
+            "গ্রাম দিয়েছে",
+            "গ্রাম দিয়েছে",
+            "কেজির বদলে",
+            "short weight",
+        ),
+        ("ওজনে কারচুপির দণ্ড",),
     ),
     (
         "overpricing",
-        ("অধিক মূল্যে", "বেশি দাম", "অতিরিক্ত দাম", "overprice", "overcharge"),
+        (
+            "অধিক মূল্যে", "বেশি দাম", "অতিরিক্ত দাম", "দামের চেয়ে বেশি",
+            "দামের চেয়ে বেশি", "বিলে অতিরিক্ত চার্জ",
+            "বিলের সঙ্গে অতিরিক্ত চার্জ", "একই পণ্যের জন্য আলাদা দাম",
+            "আলাদা ক্রেতার কাছ থেকে আলাদা দাম", "overprice",
+            "বিলের সময় বেশি টাকা", "বিলের সময় বেশি টাকা",
+            "মেনুতে এক দাম", "menu price mismatch",
+            "overcharge", "different price for buyers",
+        ),
         ("মূল্যের অধিক", "অধিক মূল্যে", "বেশি দাম", "overprice", "overcharge"),
+    ),
+    (
+        "missing_price_label",
+        (
+            "মূল্য লেখা নেই", "দাম লেখা নেই", "মূল্য উল্লেখ নেই",
+            "মূল্য লেখা না থাকলে", "দাম লেখা না থাকলে",
+            "মূল্যের তালিকা নেই", "price not displayed", "price tag missing",
+        ),
+        ("মূল্যের তালিকা প্রদর্শন না করিবার দণ্ড",),
+    ),
+    (
+        "false_product_information",
+        (
+            "মিথ্যা বিজ্ঞাপন", "ভুল বিজ্ঞাপন", "মিথ্যা তথ্য", "ভুল তথ্য",
+            "তথ্য গোপন", "false advertising", "misleading advertisement",
+        ),
+        ("মিথ্যা বিজ্ঞাপন দ্বারা ক্রেতা",),
+    ),
+    (
+        "defective_product",
+        (
+            "পণ্য ত্রুটিপূর্ণ", "পণ্যের ত্রুটি", "পণ্য নষ্ট", "নষ্ট পণ্য",
+            "ত্রুটি পাওয়া গেলে", "ত্রুটি পাওয়া গেলে", "ত্রুটি পেলে",
+            "মোবাইল নষ্ট", "ফোন নষ্ট", "কয়েক দিনের মধ্যে নষ্ট",
+            "কয়েক দিনের মধ্যে নষ্ট",
+            "ওয়ারেন্টি থাকা সত্ত্বেও", "ওয়ারেন্টি থাকা সত্ত্বেও",
+            "ওয়ারেন্টি দিতে অস্বীকার", "ওয়ারেন্টি দিতে অস্বীকার",
+            "ত্রুটিপূর্ণ পণ্য", "defective product", "product defect",
+            "warranty refused",
+        ),
+        ("পণ্যের ত্রুটি পরীক্ষা", "দেওয়ানী প্রতিকার", "দেওয়ানী প্রতিকার"),
+    ),
+    (
+        "consumer_complaint",
+        (
+            "ভোক্তা অধিকার লঙ্ঘিত", "ভোক্তা অধিকার লঙ্ঘন",
+            "ভোক্তা অধিদপ্তরে অভিযোগ", "ভোক্তা অধিকার অধিদপ্তর",
+            "ভোক্তা অধিকার অভিযোগ", "অভিযোগ করতে কি কোনো ফি",
+            "অভিযোগ করার জন্য কি কোনো ফি", "complaint fee",
+            "অভিযোগকারী জরিমানার অংশ", "জরিমানার টাকার অংশ",
+            "অভিযোগকারী কি জরিমানার কোনো অংশ", "fine share",
+            "complainant get any portion",
+            "consumer complaint",
+        ),
+        ("অভিযোগ", "অভিযোগ এবং জরিমানার টাকায় অভিযোগকারীর অংশ"),
+    ),
+    (
+        "consumer_limitation",
+        (
+            "ভোক্তা অভিযোগের সময়সীমা", "ভোক্তা অভিযোগের সময়সীমা",
+            "অভিযোগ করার সময়সীমা", "অভিযোগ করার সময়সীমা",
+            "অভিযোগ দায়েরের সময়সীমা", "অভিযোগ দায়েরের সময়সীমা",
+            "অভিযোগের সময়সীমা", "অভিযোগের সময়সীমা",
+            "কত দিনের মধ্যে অভিযোগ", "within how many days to complain",
+            "consumer complaint deadline", "consumer complaint time limit",
+        ),
+        ("তামাদি",),
+    ),
+    (
+        "consumer_food_safety",
+        (
+            "খাবারে নিষিদ্ধ দ্রব্য", "খাদ্যে নিষিদ্ধ দ্রব্য",
+            "ক্ষতিকর উপাদান", "খাবারে ক্ষতিকর", "food adulteration",
+            "harmful ingredients", "prohibited substances in food",
+        ),
+        ("খাদ্য পণ্যে নিষিদ্ধ দ্রব্যের মিশ্রণের দণ্ড", "ভেজাল পণ্য বা ঔষধ বিক্রয়ের দণ্ড"),
+    ),
+    (
+        "stale_food",
+        ("বাসি খাবার", "পচা খাবার", "stale food", "spoiled food"),
+        ("সেবা গ্রহীতার জীবন বা নিরাপত্তা বিপন্নকারী কার্য",),
+    ),
+    (
+        "wage_payment_deadline",
+        (
+            "বেতন কত দিনের মধ্যে", "কত দিনের মধ্যে বেতন",
+            "মজুরি কত দিনের মধ্যে", "মজুরী কত দিনের মধ্যে",
+            "কত দিনের মধ্যে মজুরি", "কত দিনের মধ্যে মজুরী",
+            "বেতন পরিশোধের সময়", "বেতন পরিশোধের সময়সীমা",
+            "মজুরি পরিশোধের সময়", "মজুরী পরিশোধের সময়",
+            "salary payment deadline", "wage payment deadline",
+        ),
+        ("মজুরী পরিশোধের সময়",),
+    ),
+    (
+        "wage_deductions",
+        (
+            "বেতন কেটে", "বেতন কাট", "বেতন থেকে কর্তন", "মজুরি কেটে",
+            "মজুরী কেটে", "মজুরি কর্তন", "মজুরী কর্তন", "ইচ্ছামতো বেতন",
+            "ইচ্ছামত বেতন", "salary deduction", "deduct salary",
+            "deduct wages",
+        ),
+        ("মজুরী হইতে কর্তনযোগ্য বিষয়াদি", "মজুরী হইতে অন্যান্য কর্তন"),
+    ),
+    (
+        "minimum_wage",
+        (
+            "ন্যূনতম মজুরি", "ন্যূনতম মজুরী", "নিম্নতম মজুরি",
+            "নিম্নতম মজুরী", "ন্যূনতম বেতন", "minimum wage",
+            "minimum wages",
+        ),
+        (
+            "নিম্নতম মজুরী বোর্ড প্রতিষ্ঠা",
+            "নিম্নতম মজুরী হারের সুপারিশ",
+            "নিম্নতম মজুরী হার ঘোষণা",
+            "নিম্নতম মজুরী হারের পর্যায়ক্রমিক পর্যালোচনা",
+            "নিম্নতম মজুরী প্রত্যেক মালিকের উপর",
+            "নিম্নতম মজুরী হারের কম হারে মজুরী প্রদান নিষিদ্ধ",
+        ),
+    ),
+    (
+        "sick_leave",
+        ("অসুস্থতাজনিত ছুটি", "অসুস্থ হলে", "পীড়া-ছুটি", "sick leave", "sick leave days"),
+        ("পীড়া-ছুটি",),
+    ),
+    (
+        "casual_leave",
+        ("নৈমিত্তিক ছুটি", "casual leave"),
+        ("নৈমিত্তিক ছুটি",),
+    ),
+    (
+        "annual_leave",
+        ("বাৎসরিক ছুটি", "বার্ষিক ছুটি", "annual leave", "earned leave"),
+        ("মজুরীসহ বাৎসরিক ছুটি",),
+    ),
+    (
+        "weekly_holiday",
+        ("সাপ্তাহিক ছুটি", "weekly holiday", "weekly day off"),
+        ("সাপ্তাহিক ছুটি", "ক্ষতিপূরণমূলক সাপ্তাহিক ছুটি"),
+    ),
+    (
+        "festival_holiday",
+        ("উৎসব ছুটি", "সরকারি ছুটির দিনে", "সরকারী ছুটির দিনে", "festival holiday"),
+        ("উৎসব ছুটি", "ছুটি অথবা বন্ধের সময়ের মজুরী হিসাব"),
+    ),
+    (
+        "working_hours",
+        (
+            "দৈনিক কর্মঘণ্টা", "দৈনিক কর্মঘন্টা", "কর্মঘণ্টা",
+            "কর্মঘন্টা", "দিনে ১২ ঘণ্টা", "দিনে ১২ ঘন্টা",
+            "দৈনিক কত ঘণ্টা", "দৈনিক কত ঘন্টা", "১২ ঘণ্টা কাজ",
+            "১২ ঘন্টা কাজ", "working hours", "daily work hours",
+        ),
+        (
+            "দৈনিক কর্মঘণ্টা", "সাপ্তাহিক কর্মঘণ্টা",
+            "কর্ম সময়ের সমপ্রসারণ", "অধিকাল কর্মের জন্য অতিরিক্ত ভাতা",
+        ),
+    ),
+    (
+        "leave_cancellation",
+        ("ছুটি বাতিল", "ছুটি বন্ধ করে", "leave cancelled", "cancel annual leave"),
+        ("ছুটি",),
+    ),
+    (
+        "workplace_safety",
+        (
+            "কর্মক্ষেত্রে নিরাপত্তা", "কারখানার নিরাপত্তা", "আগুন লাগলে",
+            "অগ্নিকাণ্ড", "অগ্নিকান্ড", "বিপজ্জনক পরিবেশ",
+            "fire safety", "workplace safety", "unsafe workplace",
+        ),
+        ("ভবন ও যন্ত্রপাতির নিরাপত্তা", "অগ্নিকান্ড সম্পর্কে সতর্কতা অবলম্বন"),
+    ),
+    (
+        "resignation",
+        (
+            "চাকরি ছেড়ে", "চাকরি ছেড়ে", "চাকরি ছাড়তে", "চাকরি ছাড়তে",
+            "চাকরি থেকে পদত্যাগ", "পদত্যাগ", "ইস্তফা", "resign", "resignation",
+        ),
+        ("শ্রমিক কর্তৃক চাকুরীর অবসান",),
+    ),
+    (
+        "final_settlement",
+        (
+            "চাকরি ছাড়ার পর পাওনা", "চাকরি ছাড়ার পর পাওনা",
+            "চাকরি থেকে অব্যাহতি পাওয়ার পর", "চাকরি থেকে অব্যাহতি পাওয়ার পর",
+            "চূড়ান্ত পাওনা", "চূড়ান্ত পাওনা", "final settlement",
+        ),
+        ("শ্রমিকের চূড়ান্ত পাওনা পরিশোধের মেয়াদ",),
+    ),
+    (
+        "labour_grievance",
+        (
+            "শ্রমিকের অভিযোগ", "মালিকের অন্যায় আচরণ", "মালিকের অন্যায় আচরণ",
+            "শ্রমিকের সাথে অন্যায়", "শ্রমিকের সঙ্গে অন্যায়",
+            "শ্রমিকের সাথে অন্যায়", "শ্রমিকের অধিকার লঙ্ঘিত",
+            "অভিযোগের সময়সীমা", "অভিযোগের সময়সীমা",
+            "labour grievance", "labor grievance",
+        ),
+        ("অভিযোগ পদ্ধতি",),
     ),
     (
         "unpaid_wages",
@@ -162,12 +576,28 @@ TOPIC_RELEVANCE_RULES = (
             "মজুরি দেয়নি",
             "মজুরী দেয়নি",
             "বেতন দেয়নি",
+            "বেতন দিচ্ছে না",
+            "মজুরি দিচ্ছে না",
+            "মজুরী দিচ্ছে না",
+            "বেতন পাচ্ছি না",
+            "মজুরি পাচ্ছি না",
+            "মজুরী পাচ্ছি না",
+            "ওভারটাইমের টাকা না দিলে",
+            "ওভারটাইমের টাকা দেয়নি",
+            "ওভারটাইমের টাকা দেয়নি",
+            "overtime wages unpaid",
             "বেতন আটকে",
             "মজুরি আটকে",
             "মজুরী আটকে",
             "বেতন পরিশোধ হয়নি",
             "মজুরি পরিশোধ হয়নি",
             "মজুরী পরিশোধ হয়নি",
+            "salary had not been paid",
+            "salary has not been paid",
+            "salary was not paid",
+            "salary not paid",
+            "missing salary",
+            "not received salary",
             "unpaid wage",
             "unpaid wages",
             "unpaid salary",
@@ -181,19 +611,59 @@ TOPIC_RELEVANCE_RULES = (
         ),
     ),
     (
+        "termination_without_cause",
+        (
+            "কোনো কারণ ছাড়াই", "কোনো কারণ ছাড়াই",
+            "কারণ ছাড়াই চাকরি", "কারণ ছাড়াই চাকরি",
+            "চাকরি থেকে বাদ", "without cause", "without reason",
+        ),
+        ("বরখাস্ত, ইত্যাদি ব্যতীত",),
+    ),
+    (
         "termination",
-        ("চাকরিচ্যুত", "বরখাস্ত", "চাকুরি হইতে অপসারণ", "termination", "dismissal"),
-        ("চাকরিচ্যুত", "বরখাস্ত", "চাকুরি হইতে অপসারণ", "termination", "dismissal"),
+        (
+            "চাকরিচ্যুত", "বরখাস্ত", "চাকুরি হইতে অপসারণ",
+            "termination", "dismissal",
+        ),
+        (
+            "চাকরিচ্যুত",
+            "চাকরি থেকে বাদ",
+            "কারণ ছাড়াই চাকরি",
+            "কারণ ছাড়াই চাকরি",
+            "বিনা কারণে চাকরিচ্যুত",
+            "বরখাস্ত",
+            "চাকুরি হইতে অপসারণ",
+            "শাস্তির পদ্ধতি",
+            "অসদাচরণ এবং দণ্ড-প্রাপ্তির ক্ষেত্রে শাস্তি",
+            "বরখাস্ত, ইত্যাদি ব্যতীত",
+            "termination",
+            "dismissal",
+        ),
+    ),
+    (
+        "illegal_lockout",
+        ("লকআউট", "লক-আউট", "lockout", "illegal lockout"),
+        ("লক-আউট", "বেআইনী ধর্মঘট", "illegal lockout"),
     ),
     (
         "workplace_accident",
-        ("কর্মস্থলের দুর্ঘটনা", "শ্রমিকের দুর্ঘটনা", "workplace accident"),
-        ("দুর্ঘটনা", "accident"),
+        (
+            "কর্মস্থলের দুর্ঘটনা", "শ্রমিকের দুর্ঘটনা", "কর্মস্থলে আহত",
+            "কাজের সময় আহত", "কর্মস্থলে আঘাত", "workplace accident",
+            "দুর্ঘটনায় আহত", "দুর্ঘটনায় আহত", "কারখানায় আহত",
+            "কারখানায় আহত", "কর্মস্থলে দুর্ঘটনা",
+            "workplace injury", "injured at work",
+        ),
+        (
+            "ক্ষতিপূরণ প্রদানের জন্য মালিকের দায়িত্ব",
+            "ক্ষতিপূরণ পরিমাণ",
+            "মজুরী হিসাবের পদ্ধতি",
+        ),
     ),
     (
         "maternity",
         ("মাতৃত্ব", "প্রসূতি", "maternity"),
-        ("মাতৃত্ব", "প্রসূতি", "maternity"),
+        ("প্রসূতি কল্যাণ সুবিধা", "মাতৃত্ব"),
     ),
     (
         "appeal",
@@ -202,21 +672,197 @@ TOPIC_RELEVANCE_RULES = (
     ),
     (
         "civil_remedy",
-        ("ক্ষতিপূরণ", "দেওয়ানি", "দেওয়ানি", "civil remedy", "compensation"),
-        ("প্রতিকার", "ক্ষতিপূরণ", "দেওয়ানি", "দেওয়ানি", "civil remedy", "compensation"),
+        ("দেওয়ানি প্রতিকার", "দেওয়ানি প্রতিকার", "civil remedy"),
+        ("দেওয়ানি প্রতিকার", "দেওয়ানি প্রতিকার", "civil remedy"),
     ),
 )
+TOPIC_RETRIEVAL_QUERIES = {
+    "overtime": "শ্রমিক অধিকাল কাজের ভাতা",
+    "expired_product": "ভোক্তা অধিকার মেয়াদোত্তীর্ণ পণ্য বিক্রি",
+    "undelivered_product": "প্রতিশ্রুত পণ্য বা সেবা যথাযথভাবে বিক্রয় বা সরবরাহ না করিবার দণ্ড",
+    "cyber_fraud": "সাইবার স্পেসে প্রতারণার অপরাধ",
+    "cyber_hacking": "সাইবার অননুমোদিত প্রবেশ হ্যাকিং",
+    "cyber_blackmail": "সাইবার ব্ল্যাকমেইলিং যৌন হয়রানি",
+    "cyber_identity_fraud": "সাইবার স্পেসে জালিয়াতির অপরাধ ও দণ্ড সাইবার স্পেসে প্রতারণার অপরাধ",
+    "cyber_digital_forgery": "সাইবার স্পেসে জালিয়াতির অপরাধ ও দণ্ড",
+    "cyber_hate": "সাইবার স্পেসে ধর্মীয় বা জাতিগত বিষয়ে সহিংসতা ঘৃণা বিদ্বেষ",
+    "cyber_procedure": "সাইবার সুরক্ষা আইন মামলা দায়ের ও অপরাধ বিচারার্থ গ্রহণ অপরাধের বিচার ও আপিল",
+    "cyber_evidence_preservation": "সাইবার সুরক্ষা আইন তথ্য সংরক্ষণ ডিজিটাল প্রমাণ",
+    "cyber_critical_infrastructure": "গুরুত্বপূর্ণ তথ্য পরিকাঠামোতে বে-আইনি প্রবেশ বা হ্যাকিং",
+    "cyber_terrorism": "সাইবার সন্ত্রাসী কার্য সংঘটনের অপরাধ ও দণ্ড",
+    "cyber_e_transaction": "আইনানুগ কর্তৃত্ব বহির্ভূত ই-ট্রানজেকশনের অপরাধ ও দণ্ড",
+    "cyber_computer_damage": "কম্পিউটার সিস্টেম ও সাইবার স্পেসের ভৌত অবকাঠামোর ক্ষতিসাধন",
+    "cyber_investigation": "সাইবার আইন তদন্তকারী অফিসারের ক্ষমতা তদন্তের সময়সীমা",
+    "cyber_search_seizure": "সাইবার আইনে তল্লাশি ও জব্দ",
+    "cyber_forensics": "ডিজিটাল ফরেনসিক ল্যাব",
+    "cyber_evidence": "তথ্য সংরক্ষণ ও সাক্ষ্যগত মুল্য",
+    "cyber_extraterritorial": "সাইবার আইনের অতিরাষ্ট্রিক প্রয়োগ",
+    "consumer_adulteration": "ভেজাল পণ্য ঔষধ বিক্রয়",
+    "counterfeit_product": "নকল পণ্য প্রস্তুত উৎপাদন",
+    "weight_tampering": "ওজনে কারচুপি বাটখারা ওজন",
+    "underweight_product": "প্রতিশ্রুত ওজন অপেক্ষা কম পণ্য সরবরাহ",
+    "overpricing": "অধিক মূল্যে পণ্য বিক্রয় ভোক্তা",
+    "missing_price_label": "মূল্যের তালিকা প্রদর্শন না করিবার দণ্ড",
+    "false_product_information": "মিথ্যা বিজ্ঞাপন দ্বারা ক্রেতা সাধারণকে প্রতারিত করিবার দণ্ড",
+    "defective_product": "পণ্যের ত্রুটি পরীক্ষা দেওয়ানী প্রতিকার",
+    "consumer_complaint": "ভোক্তা অধিকার অভিযোগ ধারা ৬০ অভিযোগ এবং জরিমানার টাকায় অভিযোগকারীর অংশ",
+    "consumer_limitation": "ভোক্তা অধিকার অভিযোগের তামাদি",
+    "consumer_food_safety": "খাদ্য পণ্যে নিষিদ্ধ দ্রব্যের মিশ্রণের দণ্ড",
+    "stale_food": "সেবা গ্রহীতার জীবন বা নিরাপত্তা বিপন্নকারী কার্য",
+    "unpaid_wages": "শ্রমিকের বকেয়া মজুরি বিলম্বে পরিশোধ",
+    "wage_payment_deadline": "মজুরী পরিশোধের সময়",
+    "wage_deductions": "মজুরী হইতে কর্তনযোগ্য বিষয়াদি মজুরী হইতে অন্যান্য কর্তন",
+    "minimum_wage": "নিম্নতম মজুরী বোর্ড প্রতিষ্ঠা নিম্নতম মজুরী হার ঘোষণা",
+    "sick_leave": "শ্রমিক পীড়া-ছুটি",
+    "casual_leave": "শ্রমিক নৈমিত্তিক ছুটি",
+    "annual_leave": "শ্রমিক মজুরীসহ বাৎসরিক ছুটি",
+    "weekly_holiday": "শ্রমিক সাপ্তাহিক ছুটি ক্ষতিপূরণমূলক সাপ্তাহিক ছুটি",
+    "festival_holiday": "শ্রমিক উৎসব ছুটি",
+    "working_hours": "শ্রমিক দৈনিক কর্মঘণ্টা সাপ্তাহিক কর্মঘণ্টা",
+    "leave_cancellation": "শ্রম আইনে ছুটি বাতিলের বিধান",
+    "workplace_safety": "শ্রমিক ভবন যন্ত্রপাতির নিরাপত্তা অগ্নিকান্ড সম্পর্কে সতর্কতা",
+    "resignation": "শ্রমিক কর্তৃক চাকুরীর অবসান",
+    "final_settlement": "শ্রমিকের চূড়ান্ত পাওনা পরিশোধের মেয়াদ",
+    "labour_grievance": "শ্রম আইন শ্রমিকের অভিযোগ পদ্ধতি",
+    "termination_without_cause": "বরখাস্ত ইত্যাদি ব্যতীত মালিক কর্তৃক শ্রমিকের চাকুরীর অবসান",
+    "termination": "শ্রমিক বরখাস্ত নোটিশ শাস্তির পদ্ধতি",
+    "illegal_lockout": "শ্রমিক বেআইনি লকআউট শ্রম আইন",
+    "workplace_accident": "শ্রমিক কর্মস্থলে দুর্ঘটনা ক্ষতিপূরণ",
+    "maternity": "প্রসূতি কল্যাণ সুবিধা প্রাপ্তির অধিকার",
+    "appeal": "আইনি আপিল",
+    "civil_remedy": "দেওয়ানি প্রতিকার ক্ষতিপূরণ",
+}
+TOPIC_RULE_DOMAINS = {
+    "overtime": frozenset({"labour_law"}),
+    "expired_product": frozenset({"consumer_rights"}),
+    "undelivered_product": frozenset({"consumer_rights"}),
+    "cyber_fraud": frozenset({"cyber_law"}),
+    "cyber_hacking": frozenset({"cyber_law"}),
+    "cyber_blackmail": frozenset({"cyber_law"}),
+    "cyber_identity_fraud": frozenset({"cyber_law"}),
+    "cyber_digital_forgery": frozenset({"cyber_law"}),
+    "cyber_hate": frozenset({"cyber_law"}),
+    "cyber_procedure": frozenset({"cyber_law"}),
+    "cyber_evidence_preservation": frozenset({"cyber_law"}),
+    "cyber_critical_infrastructure": frozenset({"cyber_law"}),
+    "cyber_terrorism": frozenset({"cyber_law"}),
+    "cyber_e_transaction": frozenset({"cyber_law"}),
+    "cyber_computer_damage": frozenset({"cyber_law"}),
+    "cyber_investigation": frozenset({"cyber_law"}),
+    "cyber_search_seizure": frozenset({"cyber_law"}),
+    "cyber_forensics": frozenset({"cyber_law"}),
+    "cyber_evidence": frozenset({"cyber_law"}),
+    "cyber_extraterritorial": frozenset({"cyber_law"}),
+    "consumer_adulteration": frozenset({"consumer_rights"}),
+    "counterfeit_product": frozenset({"consumer_rights"}),
+    "weight_tampering": frozenset({"consumer_rights"}),
+    "underweight_product": frozenset({"consumer_rights"}),
+    "overpricing": frozenset({"consumer_rights"}),
+    "missing_price_label": frozenset({"consumer_rights"}),
+    "false_product_information": frozenset({"consumer_rights"}),
+    "defective_product": frozenset({"consumer_rights"}),
+    "consumer_complaint": frozenset({"consumer_rights"}),
+    "consumer_limitation": frozenset({"consumer_rights"}),
+    "consumer_food_safety": frozenset({"consumer_rights"}),
+    "stale_food": frozenset({"consumer_rights"}),
+    "unpaid_wages": frozenset({"labour_law"}),
+    "wage_payment_deadline": frozenset({"labour_law"}),
+    "wage_deductions": frozenset({"labour_law"}),
+    "minimum_wage": frozenset({"labour_law"}),
+    "sick_leave": frozenset({"labour_law"}),
+    "casual_leave": frozenset({"labour_law"}),
+    "annual_leave": frozenset({"labour_law"}),
+    "weekly_holiday": frozenset({"labour_law"}),
+    "festival_holiday": frozenset({"labour_law"}),
+    "working_hours": frozenset({"labour_law"}),
+    "leave_cancellation": frozenset({"labour_law"}),
+    "workplace_safety": frozenset({"labour_law"}),
+    "resignation": frozenset({"labour_law"}),
+    "final_settlement": frozenset({"labour_law"}),
+    "labour_grievance": frozenset({"labour_law"}),
+    "termination_without_cause": frozenset({"labour_law"}),
+    "termination": frozenset({"labour_law"}),
+    "illegal_lockout": frozenset({"labour_law"}),
+    "workplace_accident": frozenset({"labour_law"}),
+    "maternity": frozenset({"labour_law"}),
+    "appeal": frozenset({"labour_law", "cyber_law"}),
+    "civil_remedy": frozenset({"consumer_rights"}),
+}
 ACTION_PROCEDURE_SECTIONS = {
-    ("cyber_law", "40"): {"cyber_fraud", "cyber_hacking", "cyber_blackmail"},
+    ("cyber_law", "40"): {
+        "cyber_fraud",
+        "cyber_hacking",
+        "cyber_blackmail",
+        "cyber_identity_fraud",
+        "cyber_digital_forgery",
+        "cyber_hate",
+        "cyber_critical_infrastructure",
+        "cyber_terrorism",
+        "cyber_e_transaction",
+        "cyber_computer_damage",
+        "cyber_investigation",
+        "cyber_search_seizure",
+        "cyber_evidence",
+        "cyber_extraterritorial",
+    },
     (
         "consumer_rights",
         "66",
-    ): {"expired_product", "consumer_adulteration", "counterfeit_product", "overpricing"},
+    ): {
+        "expired_product",
+        "undelivered_product",
+        "consumer_adulteration",
+        "consumer_food_safety",
+        "counterfeit_product",
+        "defective_product",
+        "stale_food",
+        "weight_tampering",
+        "underweight_product",
+        "overpricing",
+    },
+    ("consumer_rights", "60"): {
+        "expired_product",
+        "undelivered_product",
+        "consumer_adulteration",
+        "consumer_food_safety",
+        "counterfeit_product",
+        "defective_product",
+        "stale_food",
+        "weight_tampering",
+        "underweight_product",
+        "overpricing",
+        "consumer_complaint",
+        "consumer_limitation",
+    },
+    ("consumer_rights", "76"): {
+        "expired_product",
+        "undelivered_product",
+        "consumer_adulteration",
+        "consumer_food_safety",
+        "counterfeit_product",
+        "defective_product",
+        "stale_food",
+        "weight_tampering",
+        "underweight_product",
+        "overpricing",
+        "consumer_complaint",
+    },
+    ("cyber_law", "35"): {"cyber_hacking"},
 }
 SECTION_SCOPE_REQUIREMENTS = {
+    ("consumer_rights", "76"): (
+        "অভিযোগকারী জরিমানার অংশ",
+        "জরিমানার টাকার অংশ",
+        "জরিমানার টাকায় অভিযোগকারীর অংশ",
+        "অভিযোগকারী কি জরিমানার কোনো অংশ",
+        "fine share",
+        "part of the fine",
+        "any portion of the fine",
+    ),
     ("cyber_law", "17"): (
         "গুরুত্বপূর্ণ তথ্য পরিকাঠামো",
         "গুরুত্বপূর্ণ তথ্য অবকাঠামো",
+        "গুরুত্বপূর্ণ সরকারি তথ্য পরিকাঠামো",
         "critical information infrastructure",
         "critical infrastructure",
         "cii",
@@ -225,23 +871,66 @@ SECTION_SCOPE_REQUIREMENTS = {
 ACTION_INTENT_MARKERS = (
     "করণীয়",
     "করণীয়",
+    "কী করতে পারি",
+    "কি করতে পারি",
+    "কী করতে পারে",
+    "কি করতে পারে",
+    "কী করতে পারবেন",
+    "কি করতে পারবেন",
+    "কী করা যায়",
+    "কি করা যায়",
+    "কী করা যায়",
+    "কি করা যায়",
+    "কী করা যাবে",
+    "কি করা যাবে",
+    "কী করতে হবে",
+    "কি করতে হবে",
+    "আইনি ব্যবস্থা",
+    "আইনগত ব্যবস্থা",
+    "ব্যবস্থা নিতে পারি",
+    "টাকা ফেরত",
+    "refund",
+    "কোথায় অভিযোগ",
+    "কোথায় অভিযোগ",
+    "অভিযোগ করতে হবে",
+    "অভিযোগ করতে পারি",
+    "অভিযোগ করতে পারে",
+    "কী প্রমাণ",
+    "কি প্রমাণ",
+    "প্রমাণ রাখতে",
     "কি করব",
     "কী করব",
     "কি করবো",
     "কী করবো",
     "কী পদক্ষেপ",
     "কোন পদক্ষেপ",
-    "অভিযোগ",
     "আইনি নোটিশ",
     "প্রতিকার",
+    "শাস্তি",
+    "দণ্ড",
+    "দন্ড",
+    "জরিমানা",
+    "কী ব্যবস্থা",
+    "কি ব্যবস্থা",
+    "ব্যবস্থা আছে",
+    "ক্ষতিপূরণ",
+    "কীভাবে চাই",
+    "কিভাবে চাই",
     "what should i do",
     "what can i do",
     "how do i file",
     "how to complain",
     "what steps",
     "legal notice",
-    "complaint",
+    "where can i complain",
+    "file a complaint",
     "remedy",
+    "punishment",
+    "penalty",
+    "fine",
+    "what measures",
+    "what action",
+    "compensation",
 )
 
 _vector_collection = None
@@ -257,11 +946,68 @@ SOURCE_CHUNK_OVERLAP = 160
 MAX_DOCUMENT_FILE_BYTES = 20 * 1024 * 1024
 MAX_DOCUMENT_PAGES = 100
 MAX_DOCUMENT_UPLOADS = 5
+MAX_DOCUMENT_ANALYSIS_CHUNKS = 10_000
 DOCUMENT_UPLOAD_DIR = BACKEND_DIR / "data" / "user_documents"
 DOCUMENT_RETRIEVAL_COUNT = 5
 MIN_DOCUMENT_SIMILARITY = 0.48
 DOCUMENT_SESSION_COOKIE = "ainsathi_session"
 DOCUMENT_SESSION_TTL_SECONDS = 7 * 24 * 60 * 60
+DOCUMENT_QUERY_TRANSLATIONS = {
+    "শেষ কর্মদিবস": "last working day final workday",
+    "কর্মদিবস": "working day workday",
+    "নোটিশ": "notice",
+    "তারিখ": "date",
+    "বেতন": "salary wages pay",
+    "মজুরি": "wage salary payment",
+    "চাকরিচ্যুতি": "termination dismissal",
+    "বরখাস্ত": "dismissal fired",
+    "কর্মচারী": "employee staff",
+    "নিয়োগ": "employment job",
+    "রসিদ": "receipt invoice",
+    "পণ্য": "product goods",
+    "মেয়াদোত্তীর্ণ": "expired product",
+    "ভেজাল": "adulteration contaminated",
+    "নকল": "counterfeit fake",
+    "ওজন": "weight",
+    "প্রতারণা": "fraud scam",
+    "হ্যাক": "hacking unauthorized access",
+    "ক্ষতিপূরণ": "compensation damages",
+}
+DOCUMENT_SUMMARY_MARKERS = (
+    "কী তথ্য আছে",
+    "কি তথ্য আছে",
+    "কী আছে",
+    "কি আছে",
+    "কী ঘটেছে",
+    "কি ঘটেছে",
+    "সারসংক্ষেপ",
+    "সংক্ষেপে",
+    "what information",
+    "what is in this pdf",
+    "what happened",
+    "summarize",
+    "summary",
+    "overview",
+)
+
+
+def _matched_topic_rules(
+    query: str, domains: set[str] | None = None
+) -> list[tuple[str, tuple[str, ...]]]:
+    normalized_query = re.sub(r"\s+", " ", query.casefold())
+    return [
+        (name, statute_markers)
+        for name, query_markers, statute_markers in TOPIC_RELEVANCE_RULES
+        if (
+            domains is None
+            or bool(TOPIC_RULE_DOMAINS.get(name, frozenset()).intersection(domains))
+        )
+        and any(marker in normalized_query for marker in query_markers)
+    ]
+
+
+def _normalized_topic_text(text: str) -> str:
+    return re.sub(r"\s+", " ", text.casefold()).strip()
 
 
 @asynccontextmanager
@@ -326,6 +1072,10 @@ class CasePlanExportRequest(BaseModel):
 
 class DocumentHistoryTurn(BaseModel):
     query: Annotated[str, Field(min_length=1, max_length=3000)]
+    document_ids: list[Annotated[str, Field(min_length=1, max_length=64)]] = Field(
+        default_factory=list,
+        max_length=MAX_DOCUMENT_UPLOADS,
+    )
 
 
 class DocumentAskRequest(BaseModel):
@@ -337,6 +1087,11 @@ class DocumentAskRequest(BaseModel):
         max_length=MAX_DOCUMENT_UPLOADS,
     )
     history: list[DocumentHistoryTurn] = Field(default_factory=list, max_length=4)
+
+
+class DocumentCaseAnalysisRequest(DocumentAskRequest):
+    domain: Domain = "all"
+    top_k: int = Field(default=3, ge=1, le=6)
 
 
 class DraftRequest(BaseModel):
@@ -566,12 +1321,12 @@ def _section_scope_matches(statute: dict[str, Any], query: str) -> bool:
 def _select_relevant_statutes(
     query: str, statutes: list[dict[str, Any]]
 ) -> list[dict[str, Any]]:
-    normalized_query = re.sub(r"\s+", " ", query.casefold())
-    matched_rules = [
-        (name, statute_markers)
-        for name, query_markers, statute_markers in TOPIC_RELEVANCE_RULES
-        if any(marker in normalized_query for marker in query_markers)
-    ]
+    candidate_domains = {
+        str(statute.get("domain") or "")
+        for statute in statutes
+        if statute.get("domain")
+    }
+    matched_rules = _matched_topic_rules(query, candidate_domains or None)
     explicit_section = re.search(r"ধারা\s*([০-৯0-9]+)", query)
     if explicit_section:
         requested_number = int(explicit_section.group(1).translate(BENGALI_DIGITS))
@@ -585,7 +1340,10 @@ def _select_relevant_statutes(
             for _, markers in matched_rules:
                 if not any(
                     any(
-                        marker in str(statute.get("section_title") or "").casefold()
+                        _normalized_topic_text(marker)
+                        in _normalized_topic_text(
+                            str(statute.get("section_title") or "")
+                        )
                         for marker in markers
                     )
                     for statute in exact
@@ -599,11 +1357,16 @@ def _select_relevant_statutes(
             name: [] for name, _ in matched_rules
         }
         for statute in statutes:
-            title = str(statute.get("section_title") or "").casefold()
+            title = _normalized_topic_text(
+                str(statute.get("section_title") or "")
+            )
             if not _section_scope_matches(statute, query):
                 continue
             for name, statute_markers in matched_rules:
-                if any(marker in title for marker in statute_markers):
+                if any(
+                    _normalized_topic_text(marker) in title
+                    for marker in statute_markers
+                ):
                     topic_matches[name].append(statute)
         if any(not matches for matches in topic_matches.values()):
             return []
@@ -719,8 +1482,10 @@ def _run_search(
     context_text: str = "",
     log_success: bool = True,
     conversational_intents: bool = True,
+    use_context_for_retrieval: bool = False,
 ) -> dict[str, object]:
     query = request.query.strip()
+    requested_domain = request.domain
     if not query:
         raise HTTPException(status_code=400, detail="অনুসন্ধানের জন্য প্রশ্ন লিখুন।")
     if request.user_id is not None:
@@ -729,10 +1494,6 @@ def _run_search(
     if conversational_intents and _is_chat_intent(query):
         return {"status": "chat", "message": CHAT_REPLY, "results": []}
 
-    rejected = _section_out_of_range(query, request.domain)
-    if rejected is not None:
-        return _out_of_scope(request, query)
-
     has_section_reference = re.search(r"ধারা\s*[০-৯0-9]+", query) is not None
     preferred_domain = request.domain if request.domain != "all" else None
     query_decision = inspect_domain_text(
@@ -740,11 +1501,44 @@ def _run_search(
         preferred_domain=preferred_domain,
         allow_section_reference=has_section_reference,
     )
+    if query_decision.reason == "selected_domain_mismatch":
+        detected_domain = inspect_domain_text(
+            query,
+            allow_section_reference=has_section_reference,
+        )
+        if (
+            detected_domain.allowed
+            and detected_domain.domain is not None
+            and len(detected_domain.domains) == 1
+            and not detected_domain.blocked_topics
+        ):
+            request = request.model_copy(
+                update={"domain": detected_domain.domain}
+            )
+            preferred_domain = request.domain
+            query_decision = inspect_domain_text(
+                query,
+                preferred_domain=preferred_domain,
+                allow_section_reference=has_section_reference,
+            )
+
+    rejected = _section_out_of_range(query, request.domain)
+    if rejected is not None:
+        return _out_of_scope(request, query)
+
+    selected_topic_match = bool(
+        preferred_domain
+        and _matched_topic_rules(query, {preferred_domain})
+        and not query_decision.blocked_topics
+    )
     if query_decision.reason not in {"supported_domain", "explicit_section_reference"}:
         if not (
             context_text
             and query_decision.reason == "no_supported_domain_signal"
             and not query_decision.blocked_topics
+        ) and not (
+            selected_topic_match
+            and query_decision.reason == "no_supported_domain_signal"
         ):
             return _out_of_scope(request, query)
 
@@ -756,7 +1550,11 @@ def _run_search(
             preferred_domain=preferred_domain,
             allow_section_reference=has_section_reference,
         )
-    if not scope_decision.allowed:
+    if not scope_decision.allowed and not (
+        selected_topic_match
+        and scope_decision.reason == "no_supported_domain_signal"
+        and not scope_decision.blocked_topics
+    ):
         return _out_of_scope(request, query)
     search_domains = (
         {request.domain}
@@ -767,7 +1565,16 @@ def _run_search(
         return _out_of_scope(request, query)
 
     retrieval_query = query
-    if (
+    relevance_query = query
+    if context_text and use_context_for_retrieval:
+        relevance_query = f"{query}\n{context_text}"[:3000]
+        topic_queries = [
+            TOPIC_RETRIEVAL_QUERIES[name]
+            for name, _ in _matched_topic_rules(relevance_query, search_domains)
+            if name in TOPIC_RETRIEVAL_QUERIES
+        ]
+        retrieval_query = " ".join(dict.fromkeys(topic_queries)) or relevance_query
+    elif (
         context_text
         and query_decision.reason == "no_supported_domain_signal"
         and not has_section_reference
@@ -778,6 +1585,24 @@ def _run_search(
             if selected_domain in DOMAIN_SEMANTIC_ANCHORS
             else context_text[:3000]
         )
+    elif (
+        query_decision.reason == "no_supported_domain_signal"
+        and not has_section_reference
+    ):
+        selected_domain = request.domain
+        retrieval_query = (
+            DOMAIN_SEMANTIC_ANCHORS[selected_domain][0]
+            if selected_domain in DOMAIN_SEMANTIC_ANCHORS
+            else query
+        )
+    else:
+        topic_queries = [
+            TOPIC_RETRIEVAL_QUERIES[name]
+            for name, _ in _matched_topic_rules(query, search_domains)
+            if name in TOPIC_RETRIEVAL_QUERIES
+        ]
+        if topic_queries:
+            retrieval_query = " ".join(dict.fromkeys(topic_queries))
 
     query_kwargs: dict[str, object] = {
         "query_texts": [retrieval_query[:3000]],
@@ -806,8 +1631,12 @@ def _run_search(
     metadatas = metadatas_by_query[0] if metadatas_by_query else []
     distances = distances_by_query[0] if distances_by_query else []
     if not documents:
+        if scope_decision.allowed or selected_topic_match:
+            return _needs_verification(request, query)
         return _out_of_scope(request, query)
 
+    # Exact title matching below is stronger than the cross-lingual distance cutoff.
+    topic_match = bool(_matched_topic_rules(relevance_query, search_domains))
     ranked_results: list[tuple[int, float, dict[str, object]]] = []
     for index, document in enumerate(documents):
         metadata = metadatas[index] if index < len(metadatas) else {}
@@ -821,7 +1650,10 @@ def _run_search(
         numeric_section = int(section_match.group().translate(BENGALI_DIGITS))
         maximum = DOMAIN_MAX_SECTIONS.get(domain, (0, ""))[0]
         if (
-            float(distance) > MAX_COSINE_DISTANCE
+            (
+                float(distance) > MAX_COSINE_DISTANCE
+                and not topic_match
+            )
             or domain not in DOMAIN_LABELS
             or domain not in search_domains
             or numeric_section < 1
@@ -852,11 +1684,13 @@ def _run_search(
         )
 
     if not ranked_results:
+        if scope_decision.allowed or selected_topic_match:
+            return _needs_verification(request, query)
         return _out_of_scope(request, query)
 
     ranked_results.sort(key=lambda candidate: (-candidate[0], candidate[1]))
     candidates = [candidate[2] for candidate in ranked_results]
-    relevant_results = _select_relevant_statutes(query, candidates)
+    relevant_results = _select_relevant_statutes(relevance_query, candidates)
     if not relevant_results:
         return _needs_verification(request, query)
     if (
@@ -877,11 +1711,15 @@ def _run_search(
             str(top["content"]),
         )
 
-    return {
+    response: dict[str, object] = {
         "status": "success",
         "confidence": confidence,
         "results": results,
     }
+    if request.domain != requested_domain:
+        response["domain_routed_from"] = requested_domain
+        response["domain_routed_to"] = request.domain
+    return response
 
 
 def _chunk_pdf_pages(page_texts: list[tuple[int, str]]) -> list[dict[str, object]]:
@@ -1042,7 +1880,7 @@ def api_search(request: SearchRequest) -> dict[str, object]:
 
 
 def _document_metadata(document: dict[str, Any]) -> dict[str, object]:
-    return {
+    metadata = {
         key: document[key]
         for key in (
             "document_id",
@@ -1052,6 +1890,8 @@ def _document_metadata(document: dict[str, Any]) -> dict[str, object]:
             "created_at",
         )
     }
+    metadata["processing_status"] = "ready"
+    return metadata
 
 
 def _document_path(user_id: int, document_id: str) -> Path:
@@ -1218,6 +2058,34 @@ def api_get_documents(
     ]
 
 
+@app.get("/api/documents/{document_id}/file")
+def api_get_document_file(
+    document_id: Annotated[
+        str, Field(min_length=36, max_length=36, pattern=r"^[a-f0-9-]{36}$")
+    ],
+    user_id: Annotated[int, Query(ge=1)],
+    conversation_id: Annotated[str, Query(min_length=8, max_length=128)],
+    session_token: Annotated[
+        str | None, Cookie(alias=DOCUMENT_SESSION_COOKIE)
+    ] = None,
+) -> FileResponse:
+    _require_document_session(user_id, session_token)
+    _require_user(user_id)
+    _validate_conversation_id(conversation_id)
+    document = get_uploaded_document(document_id, user_id, conversation_id)
+    if document is None:
+        raise HTTPException(status_code=404, detail="এই কথোপকথনের PDF পাওয়া যায়নি।")
+    path = _document_path(user_id, document_id)
+    if not path.is_file():
+        raise HTTPException(status_code=404, detail="PDF ফাইলটি আর পাওয়া যাচ্ছে না।")
+    return FileResponse(
+        path,
+        media_type="application/pdf",
+        filename=str(document["filename"]),
+        content_disposition_type="inline",
+    )
+
+
 @app.delete("/api/documents/{document_id}")
 def api_delete_document(
     document_id: Annotated[
@@ -1327,6 +2195,7 @@ def _document_query_terms(text: str) -> set[str]:
 def _document_search_query(
     query: str,
     history: list[DocumentHistoryTurn],
+    document_ids: list[str],
 ) -> str:
     follow_up_markers = (
         "আগের", "উপরের", "ওটা", "এটা", "সেটা", "আরও বিস্তারিত",
@@ -1334,24 +2203,37 @@ def _document_search_query(
         "explain further",
     )
     if history and any(marker in query.casefold() for marker in follow_up_markers):
-        return f"{history[-1].query}\n{query}"
-    return query
+        previous_turn = history[-1]
+        previous_document_ids = set(previous_turn.document_ids)
+        if not previous_document_ids or previous_document_ids.intersection(document_ids):
+            query = f"{previous_turn.query}\n{query}"
+    normalized_query = query.casefold()
+    expansions = {
+        expansion
+        for marker, expansion in DOCUMENT_QUERY_TRANSLATIONS.items()
+        if marker in normalized_query
+    }
+    if any(marker in normalized_query for marker in DOCUMENT_SUMMARY_MARKERS):
+        expansions.add("summary key facts main details overview contents")
+    return f"{query}\n{' '.join(sorted(expansions))}" if expansions else query
 
 
-@app.post("/api/documents/ask")
-def api_ask_document(
-    request: DocumentAskRequest,
-    session_token: Annotated[
-        str | None, Cookie(alias=DOCUMENT_SESSION_COOKIE)
-    ] = None,
-) -> dict[str, object]:
-    _require_document_session(request.user_id, session_token)
-    _require_user(request.user_id)
-    _validate_conversation_id(request.conversation_id)
-    documents = get_user_documents(request.user_id, request.conversation_id)
-    if request.document_ids:
+def _is_document_summary_request(query: str) -> bool:
+    normalized_query = query.casefold()
+    return any(marker in normalized_query for marker in DOCUMENT_SUMMARY_MARKERS)
+
+
+def _get_document_retrieval_scope(
+    *,
+    user_id: int,
+    conversation_id: str,
+    document_ids: list[str],
+) -> tuple[list[dict[str, Any]], dict[str, object]]:
+    documents = get_user_documents(user_id, conversation_id)
+    if document_ids:
+        requested_ids = set(document_ids)
         allowed_ids = {str(document["document_id"]) for document in documents}
-        if not set(request.document_ids).issubset(allowed_ids):
+        if not requested_ids.issubset(allowed_ids):
             raise HTTPException(
                 status_code=404,
                 detail="নির্বাচিত PDF এই ব্যবহারকারী বা কথোপকথনের নয়।",
@@ -1359,7 +2241,7 @@ def api_ask_document(
         documents = [
             document
             for document in documents
-            if document["document_id"] in set(request.document_ids)
+            if str(document["document_id"]) in requested_ids
         ]
     if not documents:
         raise HTTPException(
@@ -1369,8 +2251,8 @@ def api_ask_document(
 
     where: dict[str, object] = {
         "$and": [
-            {"user_id": request.user_id},
-            {"conversation_id": request.conversation_id},
+            {"user_id": user_id},
+            {"conversation_id": conversation_id},
             {
                 "document_id": {
                     "$in": [str(document["document_id"]) for document in documents]
@@ -1378,43 +2260,185 @@ def api_ask_document(
             },
         ]
     }
+    return documents, where
+
+
+def _retrieve_document_pages(
+    *,
+    user_id: int,
+    conversation_id: str,
+    document_ids: list[str],
+) -> list[dict[str, object]]:
+    _, where = _get_document_retrieval_scope(
+        user_id=user_id,
+        conversation_id=conversation_id,
+        document_ids=document_ids,
+    )
     try:
         collection = get_document_collection()
-        matching_chunks = collection.count(where=where)
-        if matching_chunks == 0:
+        collection_size = collection.count()
+        if collection_size == 0:
+            return ""
+        retrieved = collection.get(
+            where=where,
+            limit=min(collection_size, MAX_DOCUMENT_ANALYSIS_CHUNKS + 1),
+            include=["documents", "metadatas"],
+        )
+    except Exception as exc:
+        logger.exception("Document context retrieval failed for user %s", user_id)
+        raise HTTPException(
+            status_code=503,
+            detail="আপলোডকৃত PDF-এর সম্পূর্ণ তথ্য যাচাই করা যাচ্ছে না। পরে আবার চেষ্টা করুন।",
+        ) from exc
+
+    texts = retrieved.get("documents") or []
+    if len(texts) > MAX_DOCUMENT_ANALYSIS_CHUNKS:
+        raise HTTPException(
+            status_code=413,
+            detail=(
+                "নির্বাচিত PDF-গুলোর লেখা একসাথে বিশ্লেষণের সীমার বেশি। "
+                "কম সংখ্যক বা ছোট PDF নির্বাচন করে আবার চেষ্টা করুন।"
+            ),
+        )
+    metadatas = retrieved.get("metadatas") or []
+    chunks = sorted(
+        zip(metadatas, texts),
+        key=lambda item: (
+            str((item[0] or {}).get("document_id") or ""),
+            int((item[0] or {}).get("page_number") or 0),
+            int((item[0] or {}).get("chunk_index") or 0),
+        ),
+    )
+    page_chunks: dict[tuple[str, int], list[tuple[dict[str, Any], str]]] = {}
+    for metadata, text in chunks:
+        metadata = metadata or {}
+        page_key = (
+            str(metadata.get("document_id") or ""),
+            int(metadata.get("page_number") or 1),
+        )
+        page_chunks.setdefault(page_key, []).append((metadata, str(text or "")))
+
+    pages: list[dict[str, object]] = []
+    for (document_id, page_number), items in page_chunks.items():
+        metadata = items[0][0]
+        pages.append(
+            {
+                "document_id": document_id,
+                "filename": str(metadata.get("filename") or "আপলোডকৃত PDF"),
+                "page_number": page_number,
+                "text": "\n".join(text for _, text in items),
+            }
+        )
+    return pages
+
+
+def _document_topic_citations(
+    pages: list[dict[str, object]],
+    topic_names: set[str],
+) -> list[dict[str, object]]:
+    query_markers = {
+        name: markers
+        for name, markers, _ in TOPIC_RELEVANCE_RULES
+        if name in topic_names
+    }
+    citations: list[dict[str, object]] = []
+    for page in pages:
+        text = str(page.get("text") or "")
+        matched_names = {
+            name for name, _ in _matched_topic_rules(text) if name in topic_names
+        }
+        if not matched_names:
+            continue
+
+        normalized_text = text.casefold()
+        positions = [
+            normalized_text.find(marker.casefold())
+            for name in matched_names
+            for marker in query_markers.get(name, ())
+            if normalized_text.find(marker.casefold()) >= 0
+        ]
+        excerpt_start = max(0, min(positions, default=0) - 400)
+        if len(text) > 1200:
+            excerpt_start = min(excerpt_start, len(text) - 1200)
+        citations.append(
+            {
+                "document_id": str(page.get("document_id") or ""),
+                "filename": str(page.get("filename") or "আপলোডকৃত PDF"),
+                "page_number": int(page.get("page_number") or 1),
+                "section_title": "",
+                "excerpt": text[excerpt_start : excerpt_start + 1200],
+                "similarity": None,
+            }
+        )
+    return citations
+
+
+def _retrieve_document_citations(
+    *,
+    query: str,
+    user_id: int,
+    conversation_id: str,
+    document_ids: list[str],
+    history: list[DocumentHistoryTurn],
+) -> list[dict[str, object]]:
+    _, where = _get_document_retrieval_scope(
+        user_id=user_id,
+        conversation_id=conversation_id,
+        document_ids=document_ids,
+    )
+    search_query = _document_search_query(query, history, document_ids)
+    summary_request = _is_document_summary_request(query)
+    try:
+        collection = get_document_collection()
+        collection_size = collection.count()
+        if collection_size == 0:
             retrieved: dict[str, Any] = {}
+        elif summary_request:
+            retrieved = collection.get(
+                where=where,
+                limit=min(DOCUMENT_RETRIEVAL_COUNT, collection_size),
+                include=["documents", "metadatas"],
+            )
         else:
             retrieved = collection.query(
-                query_texts=[
-                    _document_search_query(request.query, request.history)[:3000]
-                ],
-                n_results=min(DOCUMENT_RETRIEVAL_COUNT, matching_chunks),
+                query_texts=[search_query[:3000]],
+                n_results=min(DOCUMENT_RETRIEVAL_COUNT, collection_size),
                 where=where,
                 include=["documents", "metadatas", "distances"],
             )
     except Exception as exc:
-        logger.exception("Document retrieval failed for user %s", request.user_id)
+        logger.exception("Document retrieval failed for user %s", user_id)
         raise HTTPException(
             status_code=503,
             detail="আপলোডকৃত PDF থেকে তথ্য খোঁজা যাচ্ছে না। পরে আবার চেষ্টা করুন।",
         ) from exc
 
-    found_documents = retrieved.get("documents") or [[]]
-    found_metadatas = retrieved.get("metadatas") or [[]]
-    found_distances = retrieved.get("distances") or [[]]
-    query_terms = _document_query_terms(request.query)
-    citations: list[dict[str, object]] = []
+    if summary_request:
+        found_documents = retrieved.get("documents") or []
+        found_metadatas = retrieved.get("metadatas") or []
+        found_distances = [None] * len(found_documents)
+    else:
+        document_queries = retrieved.get("documents") or []
+        metadata_queries = retrieved.get("metadatas") or []
+        distance_queries = retrieved.get("distances") or []
+        found_documents = document_queries[0] if document_queries else []
+        found_metadatas = metadata_queries[0] if metadata_queries else []
+        found_distances = distance_queries[0] if distance_queries else []
+    query_terms = _document_query_terms(search_query)
+    citations: list[tuple[int, int, dict[str, object]]] = []
     seen_chunks: set[str] = set()
     for text, metadata, distance in zip(
-        found_documents[0],
-        found_metadatas[0],
-        found_distances[0],
+        found_documents,
+        found_metadatas,
+        found_distances,
     ):
         metadata = metadata or {}
-        similarity = 1.0 - float(distance)
+        similarity = 1.0 - float(distance) if distance is not None else None
         overlap_terms = query_terms & _document_query_terms(str(text or ""))
         if (
-            similarity < MIN_DOCUMENT_SIMILARITY
+            not summary_request
+            and similarity is not None
+            and similarity < MIN_DOCUMENT_SIMILARITY
             and (not query_terms or len(overlap_terms) / len(query_terms) < 0.25)
         ):
             continue
@@ -1427,17 +2451,47 @@ def api_ask_document(
         if unique_key in seen_chunks:
             continue
         seen_chunks.add(unique_key)
+        page_number = int(metadata.get("page_number") or 1)
         citations.append(
-            {
+            (
+                page_number,
+                int(metadata.get("chunk_index") or 0),
+                {
                 "document_id": str(metadata.get("document_id") or ""),
                 "filename": str(metadata.get("filename") or "আপলোডকৃত PDF"),
-                "page_number": int(metadata.get("page_number") or 1),
+                "page_number": page_number,
                 "section_title": str(metadata.get("section_title") or ""),
                 "excerpt": str(text or "")[:1200],
-                "similarity": round(max(0.0, min(1.0, similarity)), 3),
-            }
+                "similarity": (
+                    round(max(0.0, min(1.0, similarity)), 3)
+                    if similarity is not None
+                    else None
+                ),
+                },
+            )
         )
+    if summary_request:
+        citations.sort(key=lambda item: (item[0], item[1]))
+    return [citation for _, _, citation in citations]
 
+
+@app.post("/api/documents/ask")
+def api_ask_document(
+    request: DocumentAskRequest,
+    session_token: Annotated[
+        str | None, Cookie(alias=DOCUMENT_SESSION_COOKIE)
+    ] = None,
+) -> dict[str, object]:
+    _require_document_session(request.user_id, session_token)
+    _require_user(request.user_id)
+    _validate_conversation_id(request.conversation_id)
+    citations = _retrieve_document_citations(
+        query=request.query,
+        user_id=request.user_id,
+        conversation_id=request.conversation_id,
+        document_ids=request.document_ids,
+        history=request.history,
+    )
     if not citations:
         return {
             "status": "needs_verification",
@@ -1456,6 +2510,148 @@ def api_ask_document(
         ),
         "document_citations": citations,
     }
+
+
+@app.post("/api/documents/analyze-case")
+def api_analyze_document_case(
+    request: DocumentCaseAnalysisRequest,
+    session_token: Annotated[
+        str | None, Cookie(alias=DOCUMENT_SESSION_COOKIE)
+    ] = None,
+) -> dict[str, object]:
+    _require_document_session(request.user_id, session_token)
+    _require_user(request.user_id)
+    _validate_conversation_id(request.conversation_id)
+    document_pages = _retrieve_document_pages(
+        user_id=request.user_id,
+        conversation_id=request.conversation_id,
+        document_ids=request.document_ids,
+    )
+    document_context = "\n\n".join(
+        str(page.get("text") or "") for page in document_pages
+    )
+    matched_document_topics = _matched_topic_rules(
+        f"{request.query}\n{document_context}"
+    )
+    topic_names = {name for name, _ in matched_document_topics}
+    document_topics = [
+        TOPIC_RETRIEVAL_QUERIES[name]
+        for name, _ in matched_document_topics
+        if name in TOPIC_RETRIEVAL_QUERIES
+    ]
+    topic_context = " ".join(dict.fromkeys(document_topics))
+    citation_query = (
+        f"{request.query}\n{topic_context}" if topic_context else request.query
+    )
+    topic_citations = _document_topic_citations(document_pages, topic_names)
+    citations = _retrieve_document_citations(
+        query=citation_query,
+        user_id=request.user_id,
+        conversation_id=request.conversation_id,
+        document_ids=request.document_ids,
+        history=request.history,
+    )
+    if not citations and topic_context and not topic_citations:
+        citations = _retrieve_document_citations(
+            query=request.query,
+            user_id=request.user_id,
+            conversation_id=request.conversation_id,
+            document_ids=request.document_ids,
+            history=request.history,
+        )
+    if topic_citations:
+        topic_page_keys = {
+            (citation["document_id"], citation["page_number"])
+            for citation in topic_citations
+        }
+        citations = topic_citations + [
+            citation
+            for citation in citations
+            if (citation["document_id"], citation["page_number"])
+            not in topic_page_keys
+        ]
+    if not citations:
+        return {
+            "status": "needs_verification",
+            "heading": "আরও যাচাই প্রয়োজন",
+            "message": (
+                "আপলোডকৃত PDF থেকে প্রশ্নের সঙ্গে মেলে এমন ঘটনা বা তথ্য পাওয়া যায়নি। "
+                "নথিতে থাকা নির্দিষ্ট সমস্যা, পৃষ্ঠা বা বিষয় উল্লেখ করে আবার চেষ্টা করুন।"
+            ),
+            "results": [],
+        }
+
+    source_summary = [
+        {
+            "document_id": citation["document_id"],
+            "filename": citation["filename"],
+            "page_number": citation["page_number"],
+            "citation": f"পৃষ্ঠা নং {citation['page_number']}",
+            "excerpt": citation["excerpt"],
+        }
+        for citation in citations[:3]
+    ]
+    source_context = "\n\n".join(
+        f"{citation['filename']} · পৃষ্ঠা {citation['page_number']}\n"
+        f"{citation['excerpt']}"
+        for citation in source_summary
+    )
+    domain = request.domain
+    if domain == "all":
+        domain_decision = inspect_domain_text(
+            f"{request.query}\n{document_context}"
+        )
+        if (
+            domain_decision.domain is None
+            and len(domain_decision.domains) > 1
+        ):
+            return {
+                "status": "needs_verification",
+                "heading": "আরও যাচাই প্রয়োজন",
+                "message": (
+                    "PDF-এ একাধিক আইনি ডোমেইনের ইঙ্গিত পাওয়া গেছে। "
+                    "শ্রম, ভোক্তা অধিকার বা সাইবার—প্রাসঙ্গিক আইনটি নির্বাচন করে আবার চেষ্টা করুন।"
+                ),
+                "results": [],
+            }
+        if domain_decision.domain is not None:
+            domain = domain_decision.domain
+
+    search_request = SearchRequest(
+        query=request.query,
+        domain=domain,
+        top_k=request.top_k,
+        user_id=request.user_id,
+    )
+    search_context = "\n\n".join(
+        part for part in (topic_context, source_context) if part
+    )
+    result = _run_search(
+        search_request,
+        context_text=search_context,
+        log_success=False,
+        conversational_intents=False,
+        use_context_for_retrieval=True,
+    )
+    if result.get("status") != "success":
+        return result
+
+    analysis_query = f"{request.query}\n{search_context}"[:3000]
+    analysis = build_case_action_plan(
+        analysis_query,
+        result.get("results") or [],
+        source_summary=source_summary,
+    )
+    result.update(analysis)
+    result["message"] = (
+        "আপলোডকৃত PDF-এর প্রাসঙ্গিক অংশ এবং সংকলিত আইনের ধারার ভিত্তিতে "
+        "প্রাথমিক করণীয় তৈরি করা হয়েছে।"
+    )
+    audit_analysis = {
+        key: value for key, value in analysis.items() if key != "source_summary"
+    }
+    _audit_case_analysis(request.user_id, request.query, audit_analysis)
+    return result
 
 
 @app.post("/api/sources/upload", response_model=None)
@@ -1655,6 +2851,7 @@ def api_analyze_case(request: CaseAnalysisRequest) -> dict[str, object]:
         context_text=source_context,
         log_success=False,
         conversational_intents=False,
+        use_context_for_retrieval=bool(source_context),
     )
     if result.get("status") != "success":
         return result
