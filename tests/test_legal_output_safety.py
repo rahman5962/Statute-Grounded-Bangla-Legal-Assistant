@@ -327,7 +327,7 @@ def test_case_plan_does_not_infer_forum_deadline_or_irrelevant_documents() -> No
         ],
     )
 
-    assert "নিশ্চিত করা হয়নি" in analysis["case_type_bn"]
+    assert analysis["case_type_bn"] == "কর্মঘণ্টা/ছুটি/অধিকাল-সংক্রান্ত"
     assert "চাকরিচ্যুতির নোটিশ" not in " ".join(analysis["required_documents"])
     assert not analysis["step_by_step_plan"][2]["statute_ref"]
     assert not analysis["step_by_step_plan"][3]["statute_ref"]
@@ -354,10 +354,142 @@ def test_wage_claim_plan_identifies_labour_law_subject_and_statutory_process() -
     )
 
     assert "বকেয়া/বিলম্বিত মজুরি" in analysis["legal_search_subject_bn"]
-    assert "নিশ্চিত করা হয়নি" in analysis["case_type_bn"]
+    assert analysis["case_type_bn"] == "মজুরি/বকেয়া পাওনা-সংক্রান্ত"
     assert "শ্রম আদালত" in analysis["step_by_step_plan"][1]["description"]
     assert "১২ মাস" in analysis["step_by_step_plan"][2]["description"]
     assert "২৫%" in analysis["step_by_step_plan"][3]["description"]
+
+
+def test_case_analysis_classifies_primary_retrieved_sections() -> None:
+    cases = [
+        (
+            "labour_law",
+            "১৩২",
+            "মজুরী হইতে কর্তন বা মজুরী বিলম্বে পরিশোধের কারণে উত্থিত দাবী",
+            "মজুরি/বকেয়া পাওনা-সংক্রান্ত",
+        ),
+        (
+            "labour_law",
+            "১১৭",
+            "মজুরীসহ বাৎসরিক ছুটি",
+            "কর্মঘণ্টা/ছুটি/অধিকাল-সংক্রান্ত",
+        ),
+        (
+            "consumer_rights",
+            "৫১",
+            "মেয়াদ উত্তীর্ণ কোন পণ্য বা ঔষধ বিক্রয় করিবার দণ্ড",
+            "ফৌজদারি অপরাধ/দণ্ডসংক্রান্ত",
+        ),
+        (
+            "consumer_rights",
+            "৬২",
+            "পণ্যের ত্রুটি পরীক্ষা",
+            "ভোক্তা দেওয়ানি প্রতিকার/ক্ষতিপূরণ-সংক্রান্ত",
+        ),
+        (
+            "consumer_rights",
+            "৭৬",
+            "অভিযোগ এবং জরিমানার টাকায় অভিযোগকারীর অংশ",
+            "ভোক্তা অভিযোগ/জরিমানা বণ্টন-সংক্রান্ত",
+        ),
+        (
+            "cyber_law",
+            "২২",
+            "সাইবার স্পেসে প্রতারণার অপরাধ ও দণ্ড",
+            "ফৌজদারি অপরাধ/দণ্ডসংক্রান্ত",
+        ),
+        (
+            "cyber_law",
+            "৩৪",
+            "পরোয়ানার মাধ্যমে তল্লাশি ও জব্দ",
+            "সাইবার তদন্ত/তল্লাশি/জব্দ-সংক্রান্ত",
+        ),
+        (
+            "cyber_law",
+            "৪১",
+            "অপরাধের বিচার ও আপিল",
+            "সাইবার অভিযোগ/বিচার/আপিল-প্রক্রিয়াসংক্রান্ত",
+        ),
+        (
+            "cyber_law",
+            "১০",
+            "ডিজিটাল ফরেনসিক ল্যাব",
+            "ডিজিটাল ফরেনসিক-সংক্রান্ত",
+        ),
+    ]
+
+    for domain, section, title, expected in cases:
+        result = main.classify_case_type(
+            [{**statute(section, title, title), "domain": domain}]
+        )
+        assert result == expected
+
+
+def test_case_analysis_uses_primary_cyber_section_for_category() -> None:
+    cases = [
+        (
+            "৪১",
+            "অপরাধের বিচার ও আপিল",
+            "২২",
+            "সাইবার অভিযোগ/বিচার/আপিল-প্রক্রিয়াসংক্রান্ত",
+        ),
+        (
+            "৩৬",
+            "ডিজিটাল প্রমাণ",
+            "১৮",
+            "ডিজিটাল প্রমাণ/তথ্য সংরক্ষণ-সংক্রান্ত",
+        ),
+        (
+            "৩৫",
+            "তল্লাশি ও জব্দ",
+            "১৮",
+            "সাইবার তদন্ত/তল্লাশি/জব্দ-সংক্রান্ত",
+        ),
+    ]
+
+    for primary, primary_title, secondary, expected in cases:
+        result = main.classify_case_type(
+            [
+                {
+                    **statute(primary, primary_title, primary_title),
+                    "domain": "cyber_law",
+                },
+                {
+                    **statute(secondary, "অপরাধ ও দণ্ড", "অপরাধ ও দণ্ড"),
+                    "domain": "cyber_law",
+                },
+            ]
+        )
+
+        assert result == expected
+
+
+def test_plain_search_response_always_includes_case_analysis(monkeypatch) -> None:
+    result_statute = {
+        **statute("১৩৮", "নিম্নতম মজুরী বোর্ড প্রতিষ্ঠা", "মজুরি বোর্ড"),
+        "domain": "labour_law",
+        "domain_bn": "শ্রম আইন",
+        "act_name": "বাংলাদেশ শ্রম আইন, ২০০৬",
+        "confidence": 80.0,
+    }
+    monkeypatch.setattr(
+        main,
+        "_run_search",
+        lambda request, log_success=False: {
+            "status": "success",
+            "results": [result_statute],
+        },
+    )
+
+    response = main.api_search(
+        main.SearchRequest(
+            query="শ্রমিকের ন্যূনতম মজুরি কে নির্ধারণ করে?",
+            domain="labour_law",
+        )
+    )
+
+    assert response["case_type_bn"] == "ন্যূনতম মজুরি-সংক্রান্ত"
+    assert "step_by_step_plan" not in response
 
 
 def test_pdf_summary_omits_pages_without_query_evidence() -> None:

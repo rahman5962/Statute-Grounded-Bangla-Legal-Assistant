@@ -1443,7 +1443,7 @@
             makeText("p", "mt-1 break-words text-sm leading-6 text-slate-300", `আইনভিত্তিক অনুসন্ধানের বিষয় (প্রাথমিক): ${result.legal_search_subject_bn}`)
           );
         }
-        const caseBadge = makeText("span", "max-w-full break-words whitespace-normal rounded-full border border-amber-300/20 bg-amber-300/[.07] px-3 py-1.5 text-xs font-semibold text-amber-100", result.case_type_bn || "প্রতিকার যাচাই");
+        const caseBadge = makeText("span", "max-w-full break-words whitespace-normal rounded-full border border-amber-300/20 bg-amber-300/[.07] px-3 py-1.5 text-xs font-semibold text-amber-100", `Case Analysis: ${result.case_type_bn || "প্রতিকার যাচাই"}`);
         heading.append(titleBlock, caseBadge);
         roadmap.append(heading);
 
@@ -1742,6 +1742,13 @@
         } else if (result.status === "success" && Array.isArray(result.document_citations)) {
           renderDocumentAnswer(bubble, result);
         } else if (result.status === "success" && Array.isArray(result.results) && result.results.length) {
+          if (result.case_type_bn && !Array.isArray(result.step_by_step_plan)) {
+            bubble.append(makeText(
+              "p",
+              "mb-3 inline-flex max-w-full break-words rounded-full border border-amber-300/20 bg-amber-300/[.07] px-3 py-1.5 text-xs font-semibold text-amber-100",
+              `Case Analysis: ${result.case_type_bn}`
+            ));
+          }
           renderCasePlan(bubble, result, query);
           bubble.append(makeText("p", "mb-3 break-words whitespace-normal text-sm leading-6 text-slate-300", `${result.results.length}টি প্রাসঙ্গিক আইনি তথ্য পাওয়া গেছে।`));
           const statuteDetails = document.createElement("details");

@@ -79,6 +79,7 @@ NON_DELIVERY_MARKERS = (
     "ডেলিভারি দেয়নি",
     "ডেলিভারি দেয়নি",
 )
+BENGALI_DIGITS = str.maketrans("০১২৩৪৫৬৭৮৯", "0123456789")
 
 
 def _normalize(text: str) -> str:
@@ -115,6 +116,81 @@ def _is_unpaid_wage_claim(
         )
         for statute in statutes
     )
+
+
+def _section_number(statute: dict[str, Any]) -> int | None:
+    match = re.match(r"[০-৯0-9]+", str(statute.get("section_number") or ""))
+    if match is None:
+        return None
+    return int(match.group().translate(BENGALI_DIGITS))
+
+
+def classify_case_type(statutes: list[dict[str, Any]]) -> str:
+    """Classify a successful retrieval by its primary supported provision."""
+    if not statutes:
+        return "আইনি বিষয় আরও যাচাই প্রয়োজন"
+
+    domain = str(statutes[0].get("domain") or "")
+    primary_section = _section_number(statutes[0])
+
+    if domain == "labour_law":
+        if primary_section in {123, 125, 130, 132}:
+            return "মজুরি/বকেয়া পাওনা-সংক্রান্ত"
+        if primary_section is not None and 138 <= primary_section <= 149:
+            return "ন্যূনতম মজুরি-সংক্রান্ত"
+        if primary_section == 33:
+            return "শ্রমিক অভিযোগ/প্রক্রিয়াসংক্রান্ত"
+        if primary_section == 30:
+            return "চূড়ান্ত পাওনা/চাকরি-সমাপ্তি-সংক্রান্ত"
+        if primary_section in {23, 24, 26, 27}:
+            return "চাকরির অবসান/বরখাস্ত-সংক্রান্ত"
+        if primary_section is not None and 46 <= primary_section <= 49:
+            return "মাতৃত্বকালীন সুবিধা-সংক্রান্ত"
+        if primary_section is not None and 150 <= primary_section <= 152:
+            return "কর্মস্থল দুর্ঘটনা/ক্ষতিপূরণ-সংক্রান্ত"
+        if primary_section is not None and 60 <= primary_section <= 86:
+            return "কর্মক্ষেত্রের নিরাপত্তা-সংক্রান্ত"
+        if primary_section is not None and 100 <= primary_section <= 119:
+            return "কর্মঘণ্টা/ছুটি/অধিকাল-সংক্রান্ত"
+        return "শ্রম অধিকার/কর্মসংস্থান-সংক্রান্ত"
+
+    if domain == "consumer_rights":
+        if primary_section == 76:
+            return "ভোক্তা অভিযোগ/জরিমানা বণ্টন-সংক্রান্ত"
+        if primary_section == 60:
+            return "ভোক্তা অভিযোগ/প্রক্রিয়াসংক্রান্ত"
+        if primary_section == 61:
+            return "ভোক্তা অভিযোগ/সময়সীমা-সংক্রান্ত"
+        if primary_section in {62, 66}:
+            return "ভোক্তা দেওয়ানি প্রতিকার/ক্ষতিপূরণ-সংক্রান্ত"
+        if primary_section is not None and 38 <= primary_section <= 54:
+            return "ফৌজদারি অপরাধ/দণ্ডসংক্রান্ত"
+        return "ভোক্তা অধিকার-সংক্রান্ত"
+
+    if domain == "cyber_law":
+        if primary_section is not None and 17 <= primary_section <= 29:
+            return "ফৌজদারি অপরাধ/দণ্ডসংক্রান্ত"
+        if primary_section in {10, 11}:
+            return "ডিজিটাল ফরেনসিক-সংক্রান্ত"
+        if primary_section in {36, 43}:
+            return "ডিজিটাল প্রমাণ/তথ্য সংরক্ষণ-সংক্রান্ত"
+        if primary_section in {34, 35}:
+            return "সাইবার তদন্ত/তল্লাশি/জব্দ-সংক্রান্ত"
+        if primary_section in {31, 32, 33, 38, 39}:
+            return "সাইবার তদন্ত/প্রক্রিয়াসংক্রান্ত"
+        if primary_section in {40, 41, 42, 45}:
+            return "সাইবার অভিযোগ/বিচার/আপিল-প্রক্রিয়াসংক্রান্ত"
+        if primary_section == 4:
+            return "সাইবার আইনের প্রয়োগক্ষেত্র-সংক্রান্ত"
+        return "সাইবার সুরক্ষা/আইনি বিধান-সংক্রান্ত"
+
+    if any(
+        marker in str(statute.get("section_title") or "").casefold()
+        for statute in statutes
+        for marker in ("অপরাধ", "দণ্ড", "দন্ড", "শাস্তি", "কারাদণ্ড", "অর্থদণ্ড")
+    ):
+        return "ফৌজদারি অপরাধ/দণ্ডসংক্রান্ত"
+    return "আইনি বিধান/প্রতিকার-সংক্রান্ত"
 
 
 def summarize_source(
@@ -239,13 +315,7 @@ def build_case_action_plan(
     domain = str(statutes[0].get("domain") or "")
     domain_bn = str(statutes[0].get("domain_bn") or "")
     act_name = str(statutes[0].get("act_name") or domain_bn)
-    case_type = "এই অনুসন্ধান থেকে মামলার ধরন নিশ্চিত করা হয়নি"
-    if any(
-        marker in str(statute.get("section_title") or "").casefold()
-        for statute in statutes
-        for marker in ("অপরাধ", "দণ্ড", "দন্ড", "শাস্তি", "কারাদণ্ড", "অর্থদণ্ড")
-    ):
-        case_type = "ফৌজদারি অপরাধ/দণ্ডসংক্রান্ত"
+    case_type = classify_case_type(statutes)
     wage_claim = _is_unpaid_wage_claim(query, domain, statutes)
     if wage_claim:
         legal_search_subject = "বকেয়া/বিলম্বিত মজুরি আদায়ের দাবি (ধারা ১৩২)"

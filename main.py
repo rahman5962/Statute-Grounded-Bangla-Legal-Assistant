@@ -32,7 +32,11 @@ FRONTEND_INDEX = BASE_DIR / "frontend" / "index.html"
 sys.path.insert(0, str(BACKEND_DIR))
 
 from auth import authenticate_user, register_user, validate_user_input
-from case_advisor import build_case_action_plan, summarize_source
+from case_advisor import (
+    build_case_action_plan,
+    classify_case_type,
+    summarize_source,
+)
 from document_export import build_case_plan_docx
 from document_processing import (
     DocumentProcessingError,
@@ -1857,6 +1861,7 @@ def api_search(request: SearchRequest) -> dict[str, object]:
     if result.get("status") != "success":
         return result
     results = result.get("results") or []
+    result["case_type_bn"] = classify_case_type(results)
     if request.user_id is not None:
         if _requests_action_plan(request.query):
             analysis = build_case_action_plan(request.query, results)

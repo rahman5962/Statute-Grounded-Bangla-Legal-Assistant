@@ -30,6 +30,11 @@ the selection; ambiguous or unsupported questions still abstain. This is a
 statute-retrieval aid, not a guarantee that every legal question or wording is
 covered.
 
+Successful searches show a **Case Analysis** category based on the primary
+retrieved provision, such as wage claims, consumer complaints, or criminal
+offences and penalties. This is a topic classification, not a determination
+that a particular person has committed an offence or that a case will succeed.
+
 ## Retrieval test questions
 
 [`tests/data/legal_question_test_set.json`](./tests/data/legal_question_test_set.json)
