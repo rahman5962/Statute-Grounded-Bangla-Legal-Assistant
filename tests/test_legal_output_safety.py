@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import runpy
 import sys
 from pathlib import Path
@@ -20,6 +21,117 @@ def statute(section_number: str, title: str, content: str) -> dict[str, Any]:
         "content": content,
         "domain": "labour_law",
     }
+
+
+def test_english_question_set_matches_supported_domains_and_topics() -> None:
+    dataset = json.loads(
+        (ROOT / "tests" / "data" / "english_legal_question_test_set.json").read_text(
+            encoding="utf-8"
+        )
+    )
+
+    assert len(dataset["questions"]) == 60
+    failures = []
+    for case in dataset["questions"]:
+        decision = main.inspect_domain_text(case["query"])
+        if not decision.allowed or case["domain"] not in decision.domains:
+            failures.append(
+                f"{case['id']}: domain {decision.domains!r}, expected {case['domain']}"
+            )
+        matched_topics = {
+            name
+            for name, _ in main._matched_topic_rules(case["query"])
+        }
+        if case["topic"] not in matched_topics:
+            failures.append(
+                f"{case['id']}: topics {sorted(matched_topics)!r}, "
+                f"expected {case['topic']}"
+            )
+    assert not failures, "\n".join(failures)
+
+
+def test_english_specific_topics_prioritize_their_statutory_sections() -> None:
+    seizure_query = (
+        "Can the police seize mobile phones or computers during a cybercrime investigation?"
+    )
+    seizure_topics = {
+        name for name, _ in main._matched_topic_rules(seizure_query, {"cyber_law"})
+    }
+    assert "cyber_search_seizure" in seizure_topics
+    assert "cyber_investigation" not in seizure_topics
+
+    joint_query = "Can a joint investigation team be formed to investigate cybercrimes?"
+    joint_selected = main._select_relevant_statutes(
+        joint_query,
+        [
+            {
+                **statute("৩১", "তদন্ত, ইত্যাদি", "যৌথ তদন্ত দল গঠন"),
+                "domain": "cyber_law",
+            },
+            {
+                **statute("৩৩", "তদন্তকারী অফিসারের ক্ষমতা", "তদন্ত"),
+                "domain": "cyber_law",
+            },
+            {
+                **statute("৩৮", "তদন্তে সহায়তা", "তদন্তে সহায়তা"),
+                "domain": "cyber_law",
+            },
+        ],
+    )
+    assert [item["section_number"] for item in joint_selected] == ["৩১"]
+
+    forensics_selected = main._select_relevant_statutes(
+        "What is the role of a digital forensic laboratory?",
+        [
+            {
+                **statute("৪৪", "বিশেষজ্ঞ মতামত গ্রহণ, প্রশিক্ষণ, ইত্যাদি", "ডিজিটাল ফরেনসিক"),
+                "domain": "cyber_law",
+            },
+            {
+                **statute("৪৯", "বিধি প্রণয়নের ক্ষমতা", "ডিজিটাল ফরেনসিক ল্যাব প্রতিষ্ঠা ও তত্ত্বাবধান"),
+                "domain": "cyber_law",
+            },
+            {
+                **statute("৩৫১", "বিধি প্রণয়নের ক্ষমতা", "শ্রম বিধি"),
+                "domain": "labour_law",
+            },
+        ],
+    )
+    assert {item["section_number"] for item in forensics_selected} == {"৪৪", "৪৯"}
+
+    hacking_results = [
+        {
+            **statute("১৮", "কম্পিউটার, ডিজিটাল ডিভাইস, কম্পিউটার সিস্টেমে বে-আইনি প্রবেশ",
+                      "অনুমতি ছাড়া প্রবেশ"),
+            "domain": "cyber_law",
+        },
+        {
+            **statute("৩৫", "বে-আইনি প্রবেশ বা অনুপ্রবেশ বা হ্যাকিং",
+                      "তল্লাশি ও জব্দ"),
+            "domain": "cyber_law",
+        },
+    ]
+    hacking_selected = main._select_relevant_statutes(
+        "Someone accessed my computer without permission. Which legal section applies?",
+        hacking_results,
+    )
+    assert [item["section_number"] for item in hacking_selected] == ["১৮"]
+
+    consumer_results = [
+        {
+            **statute("৬০", "অভিযোগ", "কারণ উদ্ভবের ৩০ দিনের মধ্যে অভিযোগ করতে হবে"),
+            "domain": "consumer_rights",
+        },
+        {
+            **statute("৬১", "তামাদি", "অভিযোগ দায়েরের পর ৯০ দিনের সময়সীমা"),
+            "domain": "consumer_rights",
+        },
+    ]
+    consumer_selected = main._select_relevant_statutes(
+        "What is the time limit for filing a consumer rights complaint?",
+        consumer_results,
+    )
+    assert [item["section_number"] for item in consumer_selected] == ["৬০"]
 
 
 def test_overtime_search_excludes_accident_and_audit_sections() -> None:
@@ -74,6 +186,48 @@ def test_english_unpaid_salary_pdf_fact_selects_wage_claim_section() -> None:
     )
 
     assert [item["section_number"] for item in selected] == ["১৩২"]
+
+
+def test_english_unpaid_salary_question_retrieves_wage_claim_section(
+    monkeypatch,
+) -> None:
+    relevant = {
+        **statute(
+            "১৩২",
+            "মজুরী হইতে কর্তন বা মজুরী বিলম্বে পরিশোধের কারণে উত্থিত দাবী",
+            "অনাদায়ী বা বিলম্বিত মজুরি আদায়ের জন্য শ্রম আদালতে দরখাস্ত",
+        ),
+        "domain_bn": "বাংলাদেশ শ্রম আইন, ২০০৬",
+        "act_name": "বাংলাদেশ শ্রম আইন, ২০০৬",
+        "legal_status": "Active",
+        "confidence": 80,
+    }
+
+    class LabourCollection:
+        def count(self) -> int:
+            return 1
+
+        def query(self, **kwargs):
+            assert kwargs["query_texts"] == [
+                main.TOPIC_RETRIEVAL_QUERIES["unpaid_wages"]
+            ]
+            return {
+                "documents": [[relevant["content"]]],
+                "metadatas": [[relevant]],
+                "distances": [[0.2]],
+            }
+
+    monkeypatch.setattr(main, "get_vector_collection", LabourCollection)
+    result = main._run_search(
+        main.SearchRequest(
+            query="My employer has not paid my salary. What legal remedy do I have?",
+            domain="all",
+        ),
+        log_success=False,
+    )
+
+    assert result["status"] == "success"
+    assert result["results"][0]["section_number"] == "১৩২"
 
 
 def test_specific_online_fraud_signal_beats_incidental_employment_details() -> None:
@@ -204,6 +358,14 @@ def test_plain_language_underweight_query_selects_weight_penalty_section() -> No
 def test_cyber_query_selects_fraud_and_hacking_not_blackmail() -> None:
     results = [
         {
+            **statute(
+                "১৮",
+                "কম্পিউটার, ডিজিটাল ডিভাইস, কম্পিউটার সিস্টেমে বে-আইনি প্রবেশ",
+                "কম্পিউটার বা ডিজিটাল ডিভাইসে অননুমোদিত প্রবেশ",
+            ),
+            "domain": "cyber_law",
+        },
+        {
             **statute("৩৪", "পরোয়ানার মাধ্যমে তল্লাশি ও জব্দ", "কম্পিউটারে বেআইনি প্রবেশ ও হ্যাকিং"),
             "domain": "cyber_law",
         },
@@ -242,11 +404,11 @@ def test_cyber_query_selects_fraud_and_hacking_not_blackmail() -> None:
         results,
     )
 
-    assert {item["section_number"] for item in selected} == {"২২", "৩৫", "৪০"}
+    assert {item["section_number"] for item in selected} == {"১৮", "২২", "৪০"}
     assert main._select_relevant_statutes(
         "গুরুত্বপূর্ণ তথ্য পরিকাঠামোতে হ্যাকিং",
-        [results[2]],
-    ) == [results[2]]
+        [results[3]],
+    ) == [results[3]]
 
 
 def test_search_abstains_when_one_requested_cyber_issue_has_no_matching_section() -> None:
@@ -785,12 +947,12 @@ def test_selected_domain_allows_a_clearly_mapped_plain_language_query(
     monkeypatch,
 ) -> None:
     limitation = {
-        "section_number": "৬১",
-        "section_title": "তামাদি",
+        "section_number": "৬০",
+        "section_title": "অভিযোগ",
         "domain": "consumer_rights",
         "domain_bn": "ভোক্তা অধিকার আইন",
         "act_name": "ভোক্তা অধিকার সংরক্ষণ আইন, ২০০৯",
-        "chapter": "সপ্তম অধ্যায়",
+        "chapter": "পঞ্চম অধ্যায়",
         "legal_status": "Active",
         "amendment_provenance": "",
     }
@@ -802,7 +964,7 @@ def test_selected_domain_allows_a_clearly_mapped_plain_language_query(
         def query(self, **kwargs):
             assert kwargs["where"] == {"domain": "consumer_rights"}
             return {
-                "documents": [["ভোক্তা অভিযোগের তামাদি"]],
+                "documents": [["কারণ উদ্ভবের ৩০ দিনের মধ্যে অভিযোগ"]],
                 "metadatas": [[limitation]],
                 "distances": [[0.64]],
             }
@@ -817,4 +979,4 @@ def test_selected_domain_allows_a_clearly_mapped_plain_language_query(
     )
 
     assert result["status"] == "success"
-    assert [item["section_number"] for item in result["results"]] == ["৬১"]
+    assert [item["section_number"] for item in result["results"]] == ["৬০"]

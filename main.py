@@ -153,8 +153,14 @@ TOPIC_RELEVANCE_RULES = (
             "seller stopped contact",
             "not been delivered",
             "not delivered",
+            "failed to deliver",
+            "seller failed to deliver",
             "not as described",
             "wrong product",
+            "different product than pictured",
+            "different product from the picture",
+            "delivered a different product",
+            "delivers a different product",
             "undelivered",
             "delivery not received",
             "promised delivery",
@@ -188,12 +194,18 @@ TOPIC_RELEVANCE_RULES = (
             "অনুমতি ছাড়া প্রবেশ", "অনুমতি ছাড়া প্রবেশ",
             "অবৈধভাবে প্রবেশ", "মোবাইল ফোনে প্রবেশ",
             "unauthorized phone access",
+            "accessed my computer without permission",
+            "accessed my mobile phone without permission",
+            "accessed my phone without permission",
+            "unauthorized computer access",
+            "unauthorized access to my computer",
+            "unauthorized access to my mobile phone",
+            "viewed my files without permission",
             "database theft", "data theft", "hack", "hacking",
             "unauthorized access",
         ),
         (
-            "হ্যাক", "অননুমোদিত প্রবেশ", "অনুপ্রবেশ", "বে-আইনি প্রবেশ",
-            "বেআইনি প্রবেশ", "hack", "unauthorized access",
+            "কম্পিউটার, ডিজিটাল ডিভাইস",
         ),
     ),
     (
@@ -205,6 +217,9 @@ TOPIC_RELEVANCE_RULES = (
             "ছবি ছড়িয়ে দেওয়ার ভয়", "ছবি ছড়িয়ে দেওয়ার ভয়",
             "sexual deepfake", "deepfake porn", "sexually explicit image",
             "blackmail", "sextortion", "revenge porn",
+            "intimate photos", "threatening to publish my intimate photos",
+            "threatening to publish intimate photos",
+            "demanding money to publish my photos",
         ),
         ("ব্ল্যাকমেইল", "সেক্সটর্শন", "রিভেঞ্জ পর্ন", "যৌন হয়রানি", "যৌন হয়রানি", "blackmail", "sextortion"),
     ),
@@ -241,6 +256,8 @@ TOPIC_RELEVANCE_RULES = (
             "সাইবার অপরাধের অভিযোগ", "সাইবার অপরাধের শিকার",
             "সাইবার মামলার আপিল", "সাইবার অপরাধের বিচার",
             "cyber crime complaint", "cyber case appeal",
+            "file a complaint if i become a victim of a cybercrime",
+            "complaint if i become a victim of a cybercrime",
         ),
         ("মামলা দায়ের ও অপরাধ বিচারার্থ গ্রহণ", "অপরাধের বিচার ও আপিল"),
     ),
@@ -270,6 +287,14 @@ TOPIC_RELEVANCE_RULES = (
             "অনুমতি ছাড়া আমার অ্যাকাউন্ট",
             "unauthorized e-transaction", "unauthorized payment",
             "unauthorized electronic transaction",
+            "electronic transaction without my permission",
+            "electronic transaction without permission",
+            "using my account without my permission",
+            "using my account without permission",
+            "money from my account without permission",
+            "account transaction without my permission",
+            "obtaining my bkash otp",
+            "stole money from my account by obtaining my bkash otp",
         ),
         ("আইনানুগ কর্তৃত্ব বহির্ভূত ই-ট্রানজেকশনের অপরাধ",),
     ),
@@ -282,6 +307,9 @@ TOPIC_RELEVANCE_RULES = (
             "ওয়েবসাইট হ্যাক করে তথ্য মুছে", "ওয়েবসাইট হ্যাক করে তথ্য মুছে",
             "সেবা বন্ধ করে দিয়েছে", "সেবা বন্ধ করে দিয়েছে",
             "malware", "data destruction", "computer system damage",
+            "deletes computer data", "deleting computer data",
+            "deleted computer data", "computer data deletion",
+            "deletes data from a computer", "erases computer data",
         ),
         ("কম্পিউটার, কম্পিউটার সিস্টেম ও সাইবার স্পেসের ভৌত অবকাঠামো",),
     ),
@@ -293,6 +321,7 @@ TOPIC_RELEVANCE_RULES = (
             "তদন্তকারী অফিসার", "যৌথ তদন্ত", "তদন্তের সময়সীমা",
             "তদন্তের সময়সীমা", "cybercrime investigation",
             "cybercrime investigation team", "joint investigation",
+            "joint investigation team", "team formed to investigate cybercrime",
         ),
         ("তদন্ত",),
     ),
@@ -302,14 +331,20 @@ TOPIC_RELEVANCE_RULES = (
             "মোবাইল জব্দ", "কম্পিউটার জব্দ", "ডিভাইস জব্দ",
             "mobile device জব্দ", "computer or mobile device",
             "device জব্দ", "তল্লাশি ও জব্দ", "search and seizure",
-            "seize a device",
+            "seize a device", "seize mobile phones", "seize mobile phone",
+            "seize computers", "seize a computer", "police seize",
+            "seizure of mobile phones", "seizure of computers",
+            "can the police seize",
         ),
         ("তল্লাশি ও জব্দ", "বেআইনি প্রবেশ বা অনুপ্রবেশ বা হ্যাকিং"),
     ),
     (
         "cyber_forensics",
-        ("ডিজিটাল ফরেনসিক", "digital forensic", "forensic lab"),
-        ("ডিজিটাল ফরেনসিক ল্যাব",),
+        (
+            "ডিজিটাল ফরেনসিক", "digital forensic", "forensic lab",
+            "digital forensic laboratory", "role of a digital forensic lab",
+        ),
+        ("বিশেষজ্ঞ মতামত গ্রহণ", "বিধি প্রণয়নের ক্ষমতা"),
     ),
     (
         "cyber_evidence",
@@ -325,6 +360,8 @@ TOPIC_RELEVANCE_RULES = (
         (
             "বিদেশে বসে", "বিদেশ থেকে", "বিদেশে অবস্থান",
             "বিদেশে থাকা ব্যক্তি", "foreign country", "outside bangladesh",
+            "residing abroad", "while residing abroad",
+            "commits a cybercrime abroad",
         ),
         ("আইনের অতিরাষ্ট্রিক প্রয়োগ",),
     ),
@@ -333,7 +370,8 @@ TOPIC_RELEVANCE_RULES = (
         (
             "তথ্য-উপাত্ত সংরক্ষণ", "তথ্য উপাত্ত সংরক্ষণ",
             "ডিজিটাল প্রমাণ সংরক্ষণ", "digital evidence preservation",
-            "preserve digital evidence",
+            "preserve digital evidence", "preserving digital information",
+            "preserve digital information", "preservation of digital information",
         ),
         ("তথ্য সংরক্ষণ",),
     ),
@@ -349,7 +387,12 @@ TOPIC_RELEVANCE_RULES = (
     ),
     (
         "weight_tampering",
-        ("ওজনে কারচুপি", "বাটখারায় কারচুপি", "deceptive weight", "weight tampering"),
+        (
+            "ওজনে কারচুপি", "বাটখারায় কারচুপি", "deceptive weight",
+            "weight tampering", "manipulates weighing measurements",
+            "manipulated weighing measurements", "tampered weighing scales",
+            "manipulates the weighing scale", "manipulates weighing",
+        ),
         ("ওজনে কারচুপির দণ্ড", "বাটখারা বা ওজন পরিমাপক যন্ত্রে কারচুপির দণ্ড"),
     ),
     (
@@ -366,6 +409,10 @@ TOPIC_RELEVANCE_RULES = (
             "গ্রাম দিয়েছে",
             "কেজির বদলে",
             "short weight",
+            "less than the promised quantity",
+            "less than promised quantity",
+            "received less than promised",
+            "short quantity",
         ),
         ("ওজনে কারচুপির দণ্ড",),
     ),
@@ -379,6 +426,13 @@ TOPIC_RELEVANCE_RULES = (
             "বিলের সময় বেশি টাকা", "বিলের সময় বেশি টাকা",
             "মেনুতে এক দাম", "menu price mismatch",
             "overcharge", "different price for buyers",
+            "more than the printed price", "above the printed price",
+            "charges more than the printed price",
+            "higher than the printed price",
+            "more than the listed price",
+            "charges more than the menu price",
+            "more than the price listed on its menu",
+            "above menu price",
         ),
         ("মূল্যের অধিক", "অধিক মূল্যে", "বেশি দাম", "overprice", "overcharge"),
     ),
@@ -388,6 +442,11 @@ TOPIC_RELEVANCE_RULES = (
             "মূল্য লেখা নেই", "দাম লেখা নেই", "মূল্য উল্লেখ নেই",
             "মূল্য লেখা না থাকলে", "দাম লেখা না থাকলে",
             "মূল্যের তালিকা নেই", "price not displayed", "price tag missing",
+            "fails to display a price list",
+            "does not display a price list",
+            "not display a price list",
+            "price list is not displayed",
+            "no price list displayed",
         ),
         ("মূল্যের তালিকা প্রদর্শন না করিবার দণ্ড",),
     ),
@@ -396,6 +455,9 @@ TOPIC_RELEVANCE_RULES = (
         (
             "মিথ্যা বিজ্ঞাপন", "ভুল বিজ্ঞাপন", "মিথ্যা তথ্য", "ভুল তথ্য",
             "তথ্য গোপন", "false advertising", "misleading advertisement",
+            "false information about a product",
+            "advertisement provides false information",
+            "misleading product information",
         ),
         ("মিথ্যা বিজ্ঞাপন দ্বারা ক্রেতা",),
     ),
@@ -410,6 +472,11 @@ TOPIC_RELEVANCE_RULES = (
             "ওয়ারেন্টি দিতে অস্বীকার", "ওয়ারেন্টি দিতে অস্বীকার",
             "ত্রুটিপূর্ণ পণ্য", "defective product", "product defect",
             "warranty refused",
+            "refuse to provide warranty service",
+            "refuses to provide warranty service",
+            "warranty service refused",
+            "refusal of warranty service",
+            "warranty service denied",
         ),
         ("পণ্যের ত্রুটি পরীক্ষা", "দেওয়ানী প্রতিকার", "দেওয়ানী প্রতিকার"),
     ),
@@ -424,8 +491,21 @@ TOPIC_RELEVANCE_RULES = (
             "অভিযোগকারী কি জরিমানার কোনো অংশ", "fine share",
             "complainant get any portion",
             "consumer complaint",
+            "consumer rights are violated",
+            "my consumer rights were violated",
+            "where should i file a complaint",
+            "file a consumer rights complaint",
+            "fee for filing a complaint",
+            "filing fee for a consumer complaint",
+            "fee for filing a consumer complaint",
+            "complainant entitled to receive any portion of the imposed fine",
+            "complainant receive a portion of the fine",
         ),
-        ("অভিযোগ", "অভিযোগ এবং জরিমানার টাকায় অভিযোগকারীর অংশ"),
+        (
+            "অভিযোগ",
+            "অভিযোগ এবং জরিমানার টাকায় অভিযোগকারীর অংশ",
+            "অভিযোগ এবং জরিমানার টাকায় অভিযোগকারীর অংশ",
+        ),
     ),
     (
         "consumer_limitation",
@@ -436,8 +516,11 @@ TOPIC_RELEVANCE_RULES = (
             "অভিযোগের সময়সীমা", "অভিযোগের সময়সীমা",
             "কত দিনের মধ্যে অভিযোগ", "within how many days to complain",
             "consumer complaint deadline", "consumer complaint time limit",
+            "time limit for filing a consumer rights complaint",
+            "deadline for filing a consumer complaint",
+            "within how many days can i file a consumer complaint",
         ),
-        ("তামাদি",),
+        ("অভিযোগ",),
     ),
     (
         "consumer_food_safety",
@@ -445,6 +528,9 @@ TOPIC_RELEVANCE_RULES = (
             "খাবারে নিষিদ্ধ দ্রব্য", "খাদ্যে নিষিদ্ধ দ্রব্য",
             "ক্ষতিকর উপাদান", "খাবারে ক্ষতিকর", "food adulteration",
             "harmful ingredients", "prohibited substances in food",
+            "mixing prohibited substances into food",
+            "mix prohibited substances into food",
+            "prohibited substances mixed into food",
         ),
         ("খাদ্য পণ্যে নিষিদ্ধ দ্রব্যের মিশ্রণের দণ্ড", "ভেজাল পণ্য বা ঔষধ বিক্রয়ের দণ্ড"),
     ),
@@ -462,6 +548,11 @@ TOPIC_RELEVANCE_RULES = (
             "বেতন পরিশোধের সময়", "বেতন পরিশোধের সময়সীমা",
             "মজুরি পরিশোধের সময়", "মজুরী পরিশোধের সময়",
             "salary payment deadline", "wage payment deadline",
+            "within how many days must a worker's wages be paid",
+            "within how many days must wages be paid",
+            "when must a worker's wages be paid",
+            "when are workers' wages paid",
+            "wages be paid",
         ),
         ("মজুরী পরিশোধের সময়",),
     ),
@@ -472,6 +563,12 @@ TOPIC_RELEVANCE_RULES = (
             "মজুরী কেটে", "মজুরি কর্তন", "মজুরী কর্তন", "ইচ্ছামতো বেতন",
             "ইচ্ছামত বেতন", "salary deduction", "deduct salary",
             "deduct wages",
+            "deducting wages from a worker's salary",
+            "legally permitted reasons for deducting wages",
+            "permitted reasons for wage deductions",
+            "permitted wage deductions",
+            "deductions from a worker's wages",
+            "what can be deducted from wages",
         ),
         ("মজুরী হইতে কর্তনযোগ্য বিষয়াদি", "মজুরী হইতে অন্যান্য কর্তন"),
     ),
@@ -523,10 +620,13 @@ TOPIC_RELEVANCE_RULES = (
             "কর্মঘন্টা", "দিনে ১২ ঘণ্টা", "দিনে ১২ ঘন্টা",
             "দৈনিক কত ঘণ্টা", "দৈনিক কত ঘন্টা", "১২ ঘণ্টা কাজ",
             "১২ ঘন্টা কাজ", "working hours", "daily work hours",
+            "working hour limits", "daily and weekly working hours",
+            "daily and weekly working hour limits",
+            "daily work hour limit", "weekly work hour limit",
         ),
         (
             "দৈনিক কর্মঘণ্টা", "সাপ্তাহিক কর্মঘণ্টা",
-            "কর্ম সময়ের সমপ্রসারণ", "অধিকাল কর্মের জন্য অতিরিক্ত ভাতা",
+            "কর্ম সময়ের সমপ্রসারণ",
         ),
     ),
     (
@@ -540,6 +640,12 @@ TOPIC_RELEVANCE_RULES = (
             "কর্মক্ষেত্রে নিরাপত্তা", "কারখানার নিরাপত্তা", "আগুন লাগলে",
             "অগ্নিকাণ্ড", "অগ্নিকান্ড", "বিপজ্জনক পরিবেশ",
             "fire safety", "workplace safety", "unsafe workplace",
+            "prevent fires in a factory", "preventing fires in a factory",
+            "factory fire prevention", "factory building safety",
+            "safety of factory buildings", "building and machinery safety",
+            "factory machinery safety",
+            "prevent fires in a factory",
+            "factory buildings and machinery safety",
         ),
         ("ভবন ও যন্ত্রপাতির নিরাপত্তা", "অগ্নিকান্ড সম্পর্কে সতর্কতা অবলম্বন"),
     ),
@@ -557,6 +663,9 @@ TOPIC_RELEVANCE_RULES = (
             "চাকরি ছাড়ার পর পাওনা", "চাকরি ছাড়ার পর পাওনা",
             "চাকরি থেকে অব্যাহতি পাওয়ার পর", "চাকরি থেকে অব্যাহতি পাওয়ার পর",
             "চূড়ান্ত পাওনা", "চূড়ান্ত পাওনা", "final settlement",
+            "final dues", "final dues after termination",
+            "final dues be paid", "payment of final dues",
+            "final dues after termination of employment",
         ),
         ("শ্রমিকের চূড়ান্ত পাওনা পরিশোধের মেয়াদ",),
     ),
@@ -568,8 +677,22 @@ TOPIC_RELEVANCE_RULES = (
             "শ্রমিকের সাথে অন্যায়", "শ্রমিকের অধিকার লঙ্ঘিত",
             "অভিযোগের সময়সীমা", "অভিযোগের সময়সীমা",
             "labour grievance", "labor grievance",
+            "worker complaint procedure", "worker file a complaint",
+            "file a complaint against the employer",
+            "how to file a worker complaint",
+            "worker follow to file a complaint",
+            "worker to file a complaint",
         ),
         ("অভিযোগ পদ্ধতি",),
+    ),
+    (
+        "disciplinary_action",
+        (
+            "disciplinary action", "disciplinary procedure",
+            "before taking disciplinary action",
+            "procedure before disciplinary action",
+        ),
+        ("শাস্তির পদ্ধতি",),
     ),
     (
         "unpaid_wages",
@@ -599,12 +722,32 @@ TOPIC_RELEVANCE_RULES = (
             "salary had not been paid",
             "salary has not been paid",
             "salary was not paid",
+            "salary has been unpaid",
             "salary not paid",
+            "salary is not being paid",
             "missing salary",
             "not received salary",
+            "not paid my salary",
+            "not paid my wages",
+            "employer has not paid",
+            "employer hasn't paid",
+            "employer did not pay",
+            "employer didn't pay",
+            "employer doesn't pay",
+            "employer does not pay",
+            "has not paid my salary",
+            "hasn't paid my salary",
+            "did not pay my salary",
+            "didn't pay my salary",
+            "does not pay my salary",
+            "doesn't pay my salary",
             "unpaid wage",
             "unpaid wages",
             "unpaid salary",
+            "outstanding wages",
+            "recover outstanding wages",
+            "salary unpaid for two months",
+            "wages unpaid for two months",
             "salary withheld",
             "wages withheld",
         ),
@@ -620,6 +763,9 @@ TOPIC_RELEVANCE_RULES = (
             "কোনো কারণ ছাড়াই", "কোনো কারণ ছাড়াই",
             "কারণ ছাড়াই চাকরি", "কারণ ছাড়াই চাকরি",
             "চাকরি থেকে বাদ", "without cause", "without reason",
+            "without a valid reason",
+            "dismissed without a valid reason",
+            "dismisses a worker without a valid reason",
         ),
         ("বরখাস্ত, ইত্যাদি ব্যতীত",),
     ),
@@ -667,7 +813,10 @@ TOPIC_RELEVANCE_RULES = (
     (
         "maternity",
         ("মাতৃত্ব", "প্রসূতি", "maternity"),
-        ("প্রসূতি কল্যাণ সুবিধা", "মাতৃত্ব"),
+        (
+            "প্রসূতি কল্যাণ সুবিধা প্রাপ্তির অধিকার",
+            "প্রসূতি কল্যাণ সুবিধা পরিশোধ সংক্রান্ত পদ্ধতি",
+        ),
     ),
     (
         "appeal",
@@ -685,7 +834,7 @@ TOPIC_RETRIEVAL_QUERIES = {
     "expired_product": "ভোক্তা অধিকার মেয়াদোত্তীর্ণ পণ্য বিক্রি",
     "undelivered_product": "প্রতিশ্রুত পণ্য বা সেবা যথাযথভাবে বিক্রয় বা সরবরাহ না করিবার দণ্ড",
     "cyber_fraud": "সাইবার স্পেসে প্রতারণার অপরাধ",
-    "cyber_hacking": "সাইবার অননুমোদিত প্রবেশ হ্যাকিং",
+    "cyber_hacking": "কম্পিউটার ডিজিটাল ডিভাইস বেআইনি প্রবেশ দণ্ড",
     "cyber_blackmail": "সাইবার ব্ল্যাকমেইলিং যৌন হয়রানি",
     "cyber_identity_fraud": "সাইবার স্পেসে জালিয়াতির অপরাধ ও দণ্ড সাইবার স্পেসে প্রতারণার অপরাধ",
     "cyber_digital_forgery": "সাইবার স্পেসে জালিয়াতির অপরাধ ও দণ্ড",
@@ -696,9 +845,9 @@ TOPIC_RETRIEVAL_QUERIES = {
     "cyber_terrorism": "সাইবার সন্ত্রাসী কার্য সংঘটনের অপরাধ ও দণ্ড",
     "cyber_e_transaction": "আইনানুগ কর্তৃত্ব বহির্ভূত ই-ট্রানজেকশনের অপরাধ ও দণ্ড",
     "cyber_computer_damage": "কম্পিউটার সিস্টেম ও সাইবার স্পেসের ভৌত অবকাঠামোর ক্ষতিসাধন",
-    "cyber_investigation": "সাইবার আইন তদন্তকারী অফিসারের ক্ষমতা তদন্তের সময়সীমা",
+    "cyber_investigation": "সাইবার অপরাধ তদন্ত দল গঠন তদন্তকারী অফিসার",
     "cyber_search_seizure": "সাইবার আইনে তল্লাশি ও জব্দ",
-    "cyber_forensics": "ডিজিটাল ফরেনসিক ল্যাব",
+    "cyber_forensics": "ডিজিটাল ফরেনসিক ল্যাব প্রতিষ্ঠা মহাপরিচালক তত্ত্বাবধান বিধি প্রণয়নের ক্ষমতা",
     "cyber_evidence": "তথ্য সংরক্ষণ ও সাক্ষ্যগত মুল্য",
     "cyber_extraterritorial": "সাইবার আইনের অতিরাষ্ট্রিক প্রয়োগ",
     "consumer_adulteration": "ভেজাল পণ্য ঔষধ বিক্রয়",
@@ -709,8 +858,8 @@ TOPIC_RETRIEVAL_QUERIES = {
     "missing_price_label": "মূল্যের তালিকা প্রদর্শন না করিবার দণ্ড",
     "false_product_information": "মিথ্যা বিজ্ঞাপন দ্বারা ক্রেতা সাধারণকে প্রতারিত করিবার দণ্ড",
     "defective_product": "পণ্যের ত্রুটি পরীক্ষা দেওয়ানী প্রতিকার",
-    "consumer_complaint": "ভোক্তা অধিকার অভিযোগ ধারা ৬০ অভিযোগ এবং জরিমানার টাকায় অভিযোগকারীর অংশ",
-    "consumer_limitation": "ভোক্তা অধিকার অভিযোগের তামাদি",
+    "consumer_complaint": "ভোক্তা অধিকার অভিযোগ জরিমানার টাকায় অভিযোগকারীর অংশ",
+    "consumer_limitation": "ভোক্তা অধিকার অভিযোগ কারণ উদ্ভব ৩০ দিনের মধ্যে",
     "consumer_food_safety": "খাদ্য পণ্যে নিষিদ্ধ দ্রব্যের মিশ্রণের দণ্ড",
     "stale_food": "সেবা গ্রহীতার জীবন বা নিরাপত্তা বিপন্নকারী কার্য",
     "unpaid_wages": "শ্রমিকের বকেয়া মজুরি বিলম্বে পরিশোধ",
@@ -728,6 +877,7 @@ TOPIC_RETRIEVAL_QUERIES = {
     "resignation": "শ্রমিক কর্তৃক চাকুরীর অবসান",
     "final_settlement": "শ্রমিকের চূড়ান্ত পাওনা পরিশোধের মেয়াদ",
     "labour_grievance": "শ্রম আইন শ্রমিকের অভিযোগ পদ্ধতি",
+    "disciplinary_action": "শ্রমিক শাস্তির পদ্ধতি",
     "termination_without_cause": "বরখাস্ত ইত্যাদি ব্যতীত মালিক কর্তৃক শ্রমিকের চাকুরীর অবসান",
     "termination": "শ্রমিক বরখাস্ত নোটিশ শাস্তির পদ্ধতি",
     "illegal_lockout": "শ্রমিক বেআইনি লকআউট শ্রম আইন",
@@ -784,6 +934,7 @@ TOPIC_RULE_DOMAINS = {
     "resignation": frozenset({"labour_law"}),
     "final_settlement": frozenset({"labour_law"}),
     "labour_grievance": frozenset({"labour_law"}),
+    "disciplinary_action": frozenset({"labour_law"}),
     "termination_without_cause": frozenset({"labour_law"}),
     "termination": frozenset({"labour_law"}),
     "illegal_lockout": frozenset({"labour_law"}),
@@ -851,7 +1002,6 @@ ACTION_PROCEDURE_SECTIONS = {
         "overpricing",
         "consumer_complaint",
     },
-    ("cyber_law", "35"): {"cyber_hacking"},
 }
 SECTION_SCOPE_REQUIREMENTS = {
     ("consumer_rights", "76"): (
@@ -862,6 +1012,8 @@ SECTION_SCOPE_REQUIREMENTS = {
         "fine share",
         "part of the fine",
         "any portion of the fine",
+        "any portion of the imposed fine",
+        "complainant entitled to receive any portion",
     ),
     ("cyber_law", "17"): (
         "গুরুত্বপূর্ণ তথ্য পরিকাঠামো",
@@ -999,7 +1151,7 @@ def _matched_topic_rules(
     query: str, domains: set[str] | None = None
 ) -> list[tuple[str, tuple[str, ...]]]:
     normalized_query = re.sub(r"\s+", " ", query.casefold())
-    return [
+    matched_rules = [
         (name, statute_markers)
         for name, query_markers, statute_markers in TOPIC_RELEVANCE_RULES
         if (
@@ -1008,6 +1160,46 @@ def _matched_topic_rules(
         )
         and any(marker in normalized_query for marker in query_markers)
     ]
+    if any(
+        name in {"final_settlement", "termination_without_cause", "disciplinary_action"}
+        for name, _ in matched_rules
+    ):
+        matched_rules = [
+            (name, markers)
+            for name, markers in matched_rules
+            if name != "termination"
+        ]
+    if any(
+        name in {"cyber_search_seizure", "cyber_evidence_preservation"}
+        for name, _ in matched_rules
+    ):
+        matched_rules = [
+            (name, markers)
+            for name, markers in matched_rules
+            if name != "cyber_investigation"
+        ]
+    if any(
+        marker in normalized_query
+        for marker in (
+            "joint investigation",
+            "joint investigation team",
+            "যৌথ তদন্ত",
+        )
+    ):
+        matched_rules = [
+            (
+                name,
+                ("তদন্ত, ইত্যাদি",) if name == "cyber_investigation" else markers,
+            )
+            for name, markers in matched_rules
+        ]
+    if any(name == "cyber_critical_infrastructure" for name, _ in matched_rules):
+        matched_rules = [
+            (name, markers)
+            for name, markers in matched_rules
+            if name != "cyber_hacking"
+        ]
+    return matched_rules
 
 
 def _normalized_topic_text(text: str) -> str:
@@ -1367,6 +1559,10 @@ def _select_relevant_statutes(
             if not _section_scope_matches(statute, query):
                 continue
             for name, statute_markers in matched_rules:
+                if str(statute.get("domain") or "") not in TOPIC_RULE_DOMAINS.get(
+                    name, frozenset()
+                ):
+                    continue
                 if any(
                     _normalized_topic_text(marker) in title
                     for marker in statute_markers
