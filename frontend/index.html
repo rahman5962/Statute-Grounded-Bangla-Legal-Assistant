@@ -538,8 +538,6 @@
             </div>
             <div class="hidden items-center gap-2 text-sm text-slate-500 sm:flex"><span>আইনি সহায়ক</span><span class="text-slate-700">/</span><span id="breadcrumb" class="text-slate-200">অনুসন্ধান</span></div>
             <div class="ml-auto flex items-center gap-3">
-              <span class="hidden rounded-full border border-white/10 px-3 py-1 text-xs text-slate-400 sm:inline-flex"><span class="mr-2 text-mint">●</span>ডাটাবেস সংযুক্ত</span>
-              <a href="/docs" class="hidden rounded-lg border border-white/10 px-3 py-2 text-xs text-slate-300 transition hover:bg-white/5 sm:inline-flex">API Docs ↗</a>
               <button id="theme-toggle" class="rounded-lg border border-white/10 px-3 py-2 text-sm text-slate-300 transition hover:bg-white/5" type="button" aria-label="থিম পরিবর্তন" aria-pressed="false" title="আলো/অন্ধকার থিম">◐</button>
               <button class="logout-button rounded-lg border border-white/10 px-3 py-2 text-xs text-slate-300 hover:bg-white/5 lg:hidden" type="button">লগআউট</button>
             </div>
@@ -653,11 +651,6 @@
                   <button class="domain-pill rounded-full border border-white/10 px-3 py-2 text-xs text-slate-400 transition hover:border-white/20" type="button" data-domain="consumer_rights" aria-pressed="false">ভোক্তা অধিকার আইন ২০০৯</button>
                   <button class="domain-pill rounded-full border border-white/10 px-3 py-2 text-xs text-slate-400 transition hover:border-white/20" type="button" data-domain="cyber_law" aria-pressed="false">সাইবার সুরক্ষা আইন ২০২৬</button>
                 </div>
-                <label class="flex shrink-0 items-center gap-2 text-xs text-slate-500" for="top-k">ফলাফল
-                  <select id="top-k" class="rounded-lg border border-white/10 bg-slate-900 px-2 py-2 text-xs text-slate-300 outline-none focus:border-mint/50" aria-label="ফলাফলের সংখ্যা">
-                    <option value="1">Top 1</option><option value="2">Top 2</option><option value="3" selected>Top 3</option><option value="4">Top 4</option><option value="5">Top 5</option><option value="6">Top 6</option>
-                  </select>
-                </label>
               </div>
               <section id="conversation-document-attachments" class="conversation-document-attachments hidden" aria-label="এই কথোপকথনের PDF নথি">
                 <div class="mb-1 flex items-center justify-between gap-2">
@@ -1974,14 +1967,12 @@
                     history: priorQuestions,
                     ...(legalDocumentAnalysis
                       ? {
-                          domain: "all",
-                          top_k: Number(byId("top-k").value)
+                          domain: "all"
                         }
                       : {})
                   }
                 : {
                     domain,
-                    top_k: Number(byId("top-k").value),
                     user_id: currentUser?.id
                   })
             })
@@ -2578,7 +2569,6 @@
             body: JSON.stringify({
               query,
               domain: source.detected_domain,
-              top_k: Number(byId("top-k").value),
               user_id: currentUser.id,
               source_id: source.id
             })
