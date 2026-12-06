@@ -2,8 +2,13 @@
 
 from __future__ import annotations
 
+import base64
 import io
+import os
 import re
+import ssl
+import urllib.request
+import urllib.error
 from typing import Any
 
 from pypdf import PdfReader
@@ -23,6 +28,73 @@ def _bengali_short_word_ratio(text: str) -> float | None:
     if len(words) < 40:
         return None
     return sum(len(word) <= 2 for word in words) / len(words)
+
+
+def _gemini_ocr_page(content: bytes, page_number: int) -> str:
+    api_key = os.getenv("GEMINI_API_KEY", "").strip()
+    if not api_key:
+        raise DocumentProcessingError(
+            "স্ক্যান করা PDF পড়তে OCR প্রয়োজন। GEMINI_API_KEY সেট করুন অথবা Tesseract ও Poppler ইনস্টল করুন।"
+        )
+
+    try:
+        import pypdfium2 as pdfium
+    except ImportError as exc:
+        raise DocumentProcessingError("স্ক্যান করা PDF রেন্ডার করার জন্য pypdfium2 ইনস্টল করুন।") from exc
+
+    pdf = pdfium.PdfDocument(content)
+    if page_number > len(pdf):
+        raise DocumentProcessingError(f"PDF-এ {page_number} নম্বর পৃষ্ঠা পাওয়া যায়নি।")
+    bitmap = pdf[page_number - 1].render(scale=2.0)
+    image = bitmap.to_pil()
+    output = io.BytesIO()
+    image.save(output, format="PNG")
+    encoded = base64.b64encode(output.getvalue()).decode("ascii")
+
+    model = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite").strip()
+    models = list(dict.fromkeys((model, "gemini-3.5-flash-lite", "gemini-3-flash-preview", "gemini-2.5-flash-lite")))
+    prompt = (
+        "Extract all readable text from this scanned PDF page exactly as written. "
+        "Preserve Bangla and English text, headings, section numbers, and line breaks. "
+        "Do not summarize or add commentary. If text is unreadable, say [UNREADABLE]."
+    )
+
+    try:
+        import certifi
+        ssl_context = ssl.create_default_context(cafile=certifi.where())
+    except ImportError:
+        ssl_context = ssl.create_default_context()
+
+    last_error = ""
+    for model_name in models:
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent"
+        body = __import__("json").dumps({
+            "contents": [{"parts": [
+                {"text": prompt},
+                {"inline_data": {"mime_type": "image/png", "data": encoded}},
+            ]}],
+            "generationConfig": {"temperature": 0, "maxOutputTokens": 2500},
+        }).encode()
+        req = urllib.request.Request(
+            url,
+            data=body,
+            headers={"Content-Type": "application/json", "x-goog-api-key": api_key},
+            method="POST",
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=60, context=ssl_context) as response:
+                payload = __import__("json").loads(response.read().decode())
+            candidates = payload.get("candidates") or []
+            if not candidates:
+                continue
+            parts = candidates[0].get("content", {}).get("parts") or []
+            text = "\n".join(str(part.get("text", "")).strip() for part in parts if part.get("text")).strip()
+            if text:
+                return text
+        except (urllib.error.HTTPError, urllib.error.URLError, TimeoutError, KeyError, IndexError, ValueError) as exc:
+            last_error = str(exc)
+
+    raise DocumentProcessingError(f"স্ক্যান করা PDF পৃষ্ঠার OCR করা যায়নি: {last_error or 'Gemini OCR unavailable'}")
 
 
 def _ocr_page(content: bytes, page_number: int) -> str:
@@ -57,9 +129,7 @@ def _ocr_page(content: bytes, page_number: int) -> str:
     except DocumentProcessingError:
         raise
     except Exception as exc:
-        raise DocumentProcessingError(
-            f"পৃষ্ঠা {page_number}-এর OCR সম্পন্ন করা যায়নি: {exc}"
-        ) from exc
+        return _gemini_ocr_page(content, page_number)
 
 
 def _page_contains_image(page: Any) -> bool:

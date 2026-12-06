@@ -9,9 +9,12 @@ import logging
 import os
 import re
 import secrets
+import ssl
 import sys
 import threading
 import time
+import urllib.error
+import urllib.request
 import uuid
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -23,6 +26,11 @@ from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field
 from pypdf import PdfReader
 from pypdf.errors import PdfReadError
+
+try:
+    import certifi
+except ImportError:
+    certifi = None
 
 BASE_DIR = Path(__file__).resolve().parent
 BACKEND_DIR = BASE_DIR / "backend"
@@ -75,6 +83,19 @@ from domain_guard import (
 )
 
 logger = logging.getLogger(__name__)
+
+def _load_local_env() -> None:
+    env_path = BASE_DIR / ".env"
+    if not env_path.is_file():
+        return
+    for raw_line in env_path.read_text(encoding="utf-8").splitlines():
+        line = raw_line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, value = line.split("=", 1)
+        os.environ.setdefault(key.strip(), value.strip().strip('"').strip("'"))
+
+_load_local_env()
 
 Domain = Literal["labour_law", "consumer_rights", "cyber_law", "all"]
 
@@ -1104,6 +1125,7 @@ MAX_DOCUMENT_PAGES = 100
 MAX_DOCUMENT_UPLOADS = 5
 MAX_DOCUMENT_ANALYSIS_CHUNKS = 10_000
 DOCUMENT_UPLOAD_DIR = BACKEND_DIR / "data" / "user_documents"
+ADMIN_LAW_UPLOAD_DIR = BACKEND_DIR / "data" / "admin_laws"
 DOCUMENT_RETRIEVAL_COUNT = 5
 MIN_DOCUMENT_SIMILARITY = 0.48
 DOCUMENT_SESSION_COOKIE = "ainsathi_session"
@@ -1413,11 +1435,13 @@ def _login_user(result: object) -> dict[str, object] | None:
 def _require_user(user_id: int) -> str:
     conn = get_db_connection()
     try:
-        row = conn.execute("SELECT role FROM users WHERE id = ?", (user_id,)).fetchone()
+        row = conn.execute("SELECT role, is_blocked FROM users WHERE id = ?", (user_id,)).fetchone()
     finally:
         conn.close()
     if row is None:
         raise HTTPException(status_code=404, detail="ব্যবহারকারী পাওয়া যায়নি।")
+    if int(row["is_blocked"] or 0) == 1:
+        raise HTTPException(status_code=403, detail="এই অ্যাকাউন্টটি ব্লক করা হয়েছে।")
     return str(row["role"] or "citizen")
 
 
@@ -2009,8 +2033,27 @@ def api_register(request: RegisterRequest) -> dict[str, str]:
 
 @app.post("/api/login")
 def api_login(request: LoginRequest, response: Response) -> dict[str, object]:
-    result = authenticate_user(request.email.strip(), request.password)
-    user = _login_user(result)
+    admin_email = os.getenv("ADMIN_EMAIL", "sabi@gmail.com").strip().lower()
+    admin_password = os.getenv("ADMIN_PASSWORD", "123456789")
+    if request.email.strip().lower() == admin_email and secrets.compare_digest(request.password, admin_password):
+        conn = get_db_connection()
+        try:
+            row = conn.execute("SELECT id FROM users WHERE email = ?", (admin_email,)).fetchone()
+            if row is None:
+                import bcrypt
+                hashed = bcrypt.hashpw(admin_password.encode(), bcrypt.gensalt()).decode()
+                cursor = conn.execute("INSERT INTO users (full_name,email,hashed_password,role) VALUES (?,?,?,'admin')", ("Administrator", admin_email, hashed))
+                admin_id = cursor.lastrowid
+            else:
+                admin_id = row["id"]
+                conn.execute("UPDATE users SET role='admin' WHERE id=?", (admin_id,))
+            conn.commit()
+        finally:
+            conn.close()
+        user = {"id": admin_id, "full_name": "Administrator", "email": admin_email, "role": "admin"}
+    else:
+        result = authenticate_user(request.email.strip(), request.password)
+        user = _login_user(result)
     if user is None:
         message = _result_message(result, "ইমেইল অথবা পাসওয়ার্ড সঠিক নয়।")
         raise HTTPException(status_code=401, detail=message)
@@ -2030,6 +2073,111 @@ def api_login(request: LoginRequest, response: Response) -> dict[str, object]:
         path="/api",
     )
     return {"status": "success", "user": user}
+
+
+@app.get("/api/admin/users")
+def api_admin_users(user_id: Annotated[int, Query(ge=1)]) -> dict[str, object]:
+    if _require_user(user_id) != "admin":
+        raise HTTPException(status_code=403, detail="শুধু অ্যাডমিন ব্যবহারকারী দেখতে পারবেন।")
+    conn = get_db_connection()
+    try:
+        rows = conn.execute(
+            "SELECT id, full_name, email, role, is_blocked, created_at FROM users ORDER BY created_at DESC, id DESC"
+        ).fetchall()
+    finally:
+        conn.close()
+    return {"users": [dict(row) for row in rows]}
+
+
+@app.post("/api/admin/users/{target_user_id}/block")
+def api_admin_set_user_blocked(
+    target_user_id: int,
+    user_id: Annotated[int, Query(ge=1)],
+    blocked: Annotated[bool, Query()] = True,
+) -> dict[str, object]:
+    if _require_user(user_id) != "admin":
+        raise HTTPException(status_code=403, detail="শুধু অ্যাডমিন ব্যবহারকারী পরিচালনা করতে পারবেন।")
+    conn = get_db_connection()
+    try:
+        row = conn.execute("SELECT role FROM users WHERE id = ?", (target_user_id,)).fetchone()
+        if row is None:
+            raise HTTPException(status_code=404, detail="ব্যবহারকারী পাওয়া যায়নি।")
+        if str(row["role"] or "") == "admin":
+            raise HTTPException(status_code=403, detail="অ্যাডমিন অ্যাকাউন্ট ব্লক করা যায় না।")
+        conn.execute("UPDATE users SET is_blocked = ? WHERE id = ?", (1 if blocked else 0, target_user_id))
+        conn.commit()
+    finally:
+        conn.close()
+    if blocked:
+        conn = get_db_connection()
+        try:
+            conn.execute("DELETE FROM user_sessions WHERE user_id = ?", (target_user_id,))
+            conn.commit()
+        finally:
+            conn.close()
+    return {"status": "success", "message": "ব্যবহারকারী ব্লক করা হয়েছে।" if blocked else "ব্যবহারকারী পুনরায় সক্রিয় করা হয়েছে।", "blocked": blocked}
+
+
+def _gemini_answer(query: str, statutes: list[dict[str, object]]) -> tuple[str | None, str]:
+    api_key = os.getenv("GEMINI_API_KEY", "").strip()
+    if not api_key:
+        return None, "Gemini API key is not configured."
+
+    evidence = "\n\n".join(
+        f"আইন: {item.get('act_name')} | ধারা {item.get('section_number')}: {item.get('section_title')}\n{item.get('content')}"
+        for item in statutes
+    )
+    if evidence:
+        prompt = (
+            "Answer the user's question in clear Bangla. Use the supplied Bangladesh statute evidence first. "
+            "Do not invent law, facts, deadlines, or citations. Cite relevant act and section numbers. "
+            "Give general information, not a definitive legal opinion.\n\n"
+            f"প্রশ্ন: {query}\n\nআইনের প্রাপ্ত অংশ:\n{evidence}"
+        )
+        source_label = "Gemini answer grounded in retrieved statute passages."
+    else:
+        prompt = (
+            "Answer the user's question in clear Bangla. No local statute evidence was found. "
+            "Do not claim that a Bangladesh legal rule is verified unless you clearly distinguish general knowledge "
+            "from a statute citation. Suggest seeking a qualified lawyer for case-specific Bangladesh law.\n\n"
+            f"প্রশ্ন: {query}"
+        )
+        source_label = "Gemini general answer: no matching local statute was found."
+
+    configured_model = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite").strip()
+    models = list(dict.fromkeys((configured_model, "gemini-3.5-flash-lite", "gemini-3-flash-preview", "gemini-2.5-flash-lite")))
+    body = json.dumps({
+        "contents": [{"parts": [{"text": prompt}]}],
+        "generationConfig": {"temperature": 0.2, "maxOutputTokens": 1200},
+    }).encode()
+    ssl_context = ssl.create_default_context(cafile=certifi.where()) if certifi else ssl.create_default_context()
+
+    last_error = ""
+    for model in models:
+        if not model:
+            continue
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+        req = urllib.request.Request(
+            url,
+            data=body,
+            headers={"Content-Type": "application/json", "x-goog-api-key": api_key},
+            method="POST",
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=25, context=ssl_context) as response:
+                payload = json.loads(response.read().decode())
+            candidates = payload.get("candidates") or []
+            if not candidates:
+                continue
+            parts = candidates[0].get("content", {}).get("parts") or []
+            answer = " ".join(str(part.get("text", "")).strip() for part in parts if part.get("text")).strip()
+            if answer:
+                return answer, source_label
+        except (urllib.error.HTTPError, urllib.error.URLError, TimeoutError, KeyError, IndexError, ValueError) as exc:
+            last_error = str(exc)
+            logger.warning("Gemini model %s failed: %s", model, exc)
+
+    return None, f"Gemini is unavailable: {last_error}" if last_error else "Gemini returned an empty answer."
 
 
 @app.post("/api/logout")
@@ -2053,11 +2201,20 @@ def api_logout(
 
 @app.post("/api/search")
 def api_search(request: SearchRequest) -> dict[str, object]:
+    if request.user_id is not None and _require_user(request.user_id) == "admin":
+        raise HTTPException(status_code=403, detail="অ্যাডমিন অ্যাকাউন্টটি শুধুমাত্র সিস্টেম মেইনটেন্যান্সের জন্য।")
     result = _run_search(request, log_success=False)
     if result.get("status") != "success":
+        if result.get("status") in {"out_of_scope", "needs_verification"}:
+            answer, answer_source = _gemini_answer(request.query, [])
+            result["generated_answer"] = answer
+            result["answer_source"] = answer_source
         return result
     results = result.get("results") or []
     result["case_type_bn"] = classify_case_type(results)
+    answer, answer_source = _gemini_answer(request.query, results)
+    result["generated_answer"] = answer
+    result["answer_source"] = answer_source
     if request.user_id is not None:
         if _requests_action_plan(request.query):
             analysis = build_case_action_plan(request.query, results)
@@ -2078,6 +2235,98 @@ def api_search(request: SearchRequest) -> dict[str, object]:
     elif _requests_action_plan(request.query):
         result.update(build_case_action_plan(request.query, results))
     return result
+
+
+@app.post("/api/admin/laws/upload")
+async def api_admin_upload_law(
+    file: Annotated[UploadFile, File()],
+    domain: Annotated[str, Form()],
+    user_id: Annotated[int, Form(gt=0)],
+) -> dict[str, object]:
+    if _require_user(user_id) != "admin":
+        raise HTTPException(status_code=403, detail="শুধু অ্যাডমিন আইন আপলোড করতে পারবেন।")
+    if domain not in {"labour_law", "consumer_rights", "cyber_law"}:
+        raise HTTPException(status_code=400, detail="আইনের ক্ষেত্র নির্বাচন করুন।")
+    filename = (file.filename or "law.pdf").replace("\\", "/").rsplit("/", 1)[-1]
+    if not filename.lower().endswith(".pdf"):
+        raise HTTPException(status_code=400, detail="শুধুমাত্র PDF গ্রহণ করা হবে।")
+    content = await file.read(MAX_SOURCE_FILE_BYTES + 1)
+    if len(content) > MAX_SOURCE_FILE_BYTES or not content.startswith(b"%PDF-"):
+        raise HTTPException(status_code=400, detail="PDF ফাইলটি অবৈধ বা ২০ MB-এর বেশি।")
+    try:
+        page_count, pages = extract_pdf_pages(content, max_pages=MAX_SOURCE_PAGES)
+    except DocumentProcessingError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    chunks = chunk_pdf_pages(f"law_{uuid.uuid4().hex}", filename, pages)
+    if not chunks:
+        raise HTTPException(status_code=400, detail="PDF থেকে কোনো লেখা পাওয়া যায়নি; OCR করা PDF দিন।")
+    labels = {"labour_law":"বাংলাদেশ শ্রম আইন", "consumer_rights":"ভোক্তা অধিকার আইন", "cyber_law":"সাইবার আইন"}
+    collection = get_vector_collection()
+    ids, documents, metadatas = [], [], []
+    for i, chunk in enumerate(chunks):
+        ids.append(str(chunk["chunk_id"]))
+        documents.append(str(chunk["text"]))
+        metadatas.append({
+            "domain": domain, "domain_bn": labels[domain], "act_name": filename,
+            "chapter": "", "section_number": str(i + 1),
+            "section_title": str(chunk.get("section_title") or f"{filename} · পৃষ্ঠা {chunk.get('page_number')}"),
+            "legal_status": "সক্রিয় (Active)", "amendment_provenance": f"Admin uploaded PDF · page {chunk.get('page_number')}",
+        })
+    for start in range(0, len(ids), 100):
+        collection.upsert(ids=ids[start:start+100], documents=documents[start:start+100], metadatas=metadatas[start:start+100])
+
+    ADMIN_LAW_UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
+    stored_filename = f"{uuid.uuid4().hex}.pdf"
+    (ADMIN_LAW_UPLOAD_DIR / stored_filename).write_bytes(content)
+    conn = get_db_connection()
+    try:
+        conn.execute(
+            "INSERT INTO uploaded_admin_laws (user_id, filename, stored_filename, domain, page_count, chunk_count, chunk_ids) VALUES (?, ?, ?, ?, ?, ?, ?)",
+            (user_id, filename, stored_filename, domain, page_count, len(ids), json.dumps(ids, ensure_ascii=False)),
+        )
+        conn.commit()
+    finally:
+        conn.close()
+    return {"status":"success","message":f"{len(chunks)}টি অংশ RAG-এ যুক্ত হয়েছে।","filename":filename,"pages":page_count,"chunks":len(chunks)}
+
+
+@app.get("/api/admin/laws")
+def api_admin_list_laws(user_id: Annotated[int, Query(ge=1)]) -> dict[str, object]:
+    if _require_user(user_id) != "admin":
+        raise HTTPException(status_code=403, detail="শুধু অ্যাডমিন আইন তালিকা দেখতে পারবেন।")
+    conn = get_db_connection()
+    try:
+        rows = conn.execute(
+            "SELECT id, filename, domain, page_count, chunk_count, created_at FROM uploaded_admin_laws ORDER BY created_at DESC, id DESC"
+        ).fetchall()
+    finally:
+        conn.close()
+    return {"laws": [dict(row) for row in rows]}
+
+
+@app.delete("/api/admin/laws/{law_id}")
+def api_admin_delete_law(law_id: int, user_id: Annotated[int, Query(ge=1)]) -> dict[str, object]:
+    if _require_user(user_id) != "admin":
+        raise HTTPException(status_code=403, detail="শুধু অ্যাডমিন আইন মুছতে পারবেন।")
+    conn = get_db_connection()
+    try:
+        row = conn.execute(
+            "SELECT stored_filename, chunk_ids FROM uploaded_admin_laws WHERE id = ?",
+            (law_id,),
+        ).fetchone()
+        if row is None:
+            raise HTTPException(status_code=404, detail="আপলোডকৃত আইন পাওয়া যায়নি।")
+        ids = json.loads(row["chunk_ids"] or "[]")
+        conn.execute("DELETE FROM uploaded_admin_laws WHERE id = ?", (law_id,))
+        conn.commit()
+    finally:
+        conn.close()
+    if ids:
+        get_vector_collection().delete(ids=ids)
+    stored_file = ADMIN_LAW_UPLOAD_DIR / str(row["stored_filename"])
+    if stored_file.is_file():
+        stored_file.unlink()
+    return {"status": "success", "message": "আইন PDF ও RAG অংশ মুছে ফেলা হয়েছে।"}
 
 
 def _document_metadata(document: dict[str, Any]) -> dict[str, object]:

@@ -50,11 +50,7 @@ def _get_embedding_function():
     if _embedding_function is None:
         with _initialization_lock:
             if _embedding_function is None:
-                _embedding_function = (
-                    embedding_functions.SentenceTransformerEmbeddingFunction(
-                        model_name=EMBEDDING_MODEL_NAME
-                    )
-                )
+                _embedding_function = embedding_functions.DefaultEmbeddingFunction()
     return _embedding_function
 
 def get_vector_collection():
