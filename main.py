@@ -2053,7 +2053,14 @@ def api_logout(
 
 
 @app.post("/api/search")
-def api_search(request: SearchRequest) -> dict[str, object]:
+def api_search(
+    request: SearchRequest,
+    session_token: Annotated[
+        str | None, Cookie(alias=DOCUMENT_SESSION_COOKIE)
+    ] = None,
+) -> dict[str, object]:
+    if request.user_id is not None:
+        _require_document_session(request.user_id, session_token)
     result = _run_search(request, log_success=False)
     if result.get("status") != "success":
         return result
@@ -2860,7 +2867,11 @@ def api_analyze_document_case(
 async def api_upload_source(
     file: Annotated[UploadFile, File()],
     user_id: Annotated[int, Form(gt=0)],
+    session_token: Annotated[
+        str | None, Cookie(alias=DOCUMENT_SESSION_COOKIE)
+    ] = None,
 ) -> dict[str, object] | JSONResponse:
+    _require_document_session(user_id, session_token)
     _require_user(user_id)
     filename = (file.filename or "").replace("\\", "/").rsplit("/", 1)[-1]
     if not filename.lower().endswith(".pdf"):
@@ -2971,7 +2982,11 @@ async def api_upload_source(
 @app.get("/api/sources")
 def api_get_sources(
     user_id: Annotated[int, Query(ge=1)],
+    session_token: Annotated[
+        str | None, Cookie(alias=DOCUMENT_SESSION_COOKIE)
+    ] = None,
 ) -> list[dict[str, object]]:
+    _require_document_session(user_id, session_token)
     _require_user(user_id)
     return get_user_sources(user_id)
 
@@ -2980,7 +2995,11 @@ def api_get_sources(
 def api_delete_source(
     source_id: int,
     user_id: Annotated[int, Query(ge=1)],
+    session_token: Annotated[
+        str | None, Cookie(alias=DOCUMENT_SESSION_COOKIE)
+    ] = None,
 ) -> dict[str, str]:
+    _require_document_session(user_id, session_token)
     _require_user(user_id)
     if not delete_uploaded_source(source_id, user_id):
         raise HTTPException(status_code=404, detail="উৎস নথিটি পাওয়া যায়নি।")
@@ -2988,7 +3007,13 @@ def api_delete_source(
 
 
 @app.post("/api/analyze-case")
-def api_analyze_case(request: CaseAnalysisRequest) -> dict[str, object]:
+def api_analyze_case(
+    request: CaseAnalysisRequest,
+    session_token: Annotated[
+        str | None, Cookie(alias=DOCUMENT_SESSION_COOKIE)
+    ] = None,
+) -> dict[str, object]:
+    _require_document_session(request.user_id, session_token)
     _require_user(request.user_id)
     domain = request.domain
     source_summary: list[dict[str, Any]] = []
@@ -3070,7 +3095,13 @@ def api_analyze_case(request: CaseAnalysisRequest) -> dict[str, object]:
 
 
 @app.post("/api/export-case-plan")
-def api_export_case_plan(request: CasePlanExportRequest) -> StreamingResponse:
+def api_export_case_plan(
+    request: CasePlanExportRequest,
+    session_token: Annotated[
+        str | None, Cookie(alias=DOCUMENT_SESSION_COOKIE)
+    ] = None,
+) -> StreamingResponse:
+    _require_document_session(request.user_id, session_token)
     _require_user(request.user_id)
     try:
         content = build_case_plan_docx(request.query, request.analysis)
@@ -3088,7 +3119,14 @@ def api_export_case_plan(request: CasePlanExportRequest) -> StreamingResponse:
 
 
 @app.post("/api/generate-draft")
-def api_generate_draft(request: DraftRequest) -> dict[str, object]:
+def api_generate_draft(
+    request: DraftRequest,
+    session_token: Annotated[
+        str | None, Cookie(alias=DOCUMENT_SESSION_COOKIE)
+    ] = None,
+) -> dict[str, object]:
+    if request.user_id is not None:
+        _require_document_session(request.user_id, session_token)
     search_request = SearchRequest(
         query=request.query,
         domain=request.domain,
@@ -3176,7 +3214,11 @@ def api_generate_draft(request: DraftRequest) -> dict[str, object]:
 def api_audit_logs(
     user_id: Annotated[int, Query(ge=1)],
     limit: Annotated[int, Query(ge=1, le=1000)] = 50,
+    session_token: Annotated[
+        str | None, Cookie(alias=DOCUMENT_SESSION_COOKIE)
+    ] = None,
 ) -> dict[str, object]:
+    _require_document_session(user_id, session_token)
     role = _require_user(user_id)
     return {
         "logs": get_audit_trail(user_id=user_id, role=role, limit=limit),
@@ -3194,7 +3236,11 @@ def _csv_safe_value(value: object) -> str:
 @app.get("/api/audit-logs/csv")
 def api_audit_logs_csv(
     user_id: Annotated[int, Query(ge=1)],
+    session_token: Annotated[
+        str | None, Cookie(alias=DOCUMENT_SESSION_COOKIE)
+    ] = None,
 ) -> StreamingResponse:
+    _require_document_session(user_id, session_token)
     role = _require_user(user_id)
     rows = get_audit_trail(user_id=user_id, role=role, limit=100000)
     columns = [
@@ -3219,7 +3265,13 @@ def api_audit_logs_csv(
 
 
 @app.post("/api/bookmarks")
-def api_add_bookmark(request: BookmarkRequest) -> dict[str, str]:
+def api_add_bookmark(
+    request: BookmarkRequest,
+    session_token: Annotated[
+        str | None, Cookie(alias=DOCUMENT_SESSION_COOKIE)
+    ] = None,
+) -> dict[str, str]:
+    _require_document_session(request.user_id, session_token)
     _require_user(request.user_id)
     succeeded, message = add_bookmark(
         request.user_id,
@@ -3238,7 +3290,11 @@ def api_add_bookmark(request: BookmarkRequest) -> dict[str, str]:
 @app.get("/api/bookmarks")
 def api_get_bookmarks(
     user_id: Annotated[int, Query(ge=1)],
+    session_token: Annotated[
+        str | None, Cookie(alias=DOCUMENT_SESSION_COOKIE)
+    ] = None,
 ) -> list[dict[str, object]]:
+    _require_document_session(user_id, session_token)
     _require_user(user_id)
     return get_user_bookmarks(user_id)
 
@@ -3247,7 +3303,11 @@ def api_get_bookmarks(
 def api_delete_bookmark(
     bookmark_id: int,
     user_id: Annotated[int, Query(ge=1)],
+    session_token: Annotated[
+        str | None, Cookie(alias=DOCUMENT_SESSION_COOKIE)
+    ] = None,
 ) -> dict[str, str]:
+    _require_document_session(user_id, session_token)
     _require_user(user_id)
     if not any(
         int(bookmark["id"]) == bookmark_id
