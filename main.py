@@ -82,11 +82,12 @@ Domain = Literal["labour_law", "consumer_rights", "cyber_law", "all"]
 
 DOMAIN_MAX_SECTIONS: dict[str, tuple[int, str]] = {
     "labour_law": (353, "বাংলাদেশ শ্রম আইন, ২০০৬"),
-    "consumer_rights": (82, "ভোক্তা-অধিকার সংরক্ষণ আইন, ২০০৯"),
+    "consumer_rights": (82, "ভোক্তা অধিকার সংরক্ষণ আইন, ২০০৯"),
     "cyber_law": (51, "সাইবার সুরক্ষা আইন, ২০২৬"),
     "all": (353, "সংশ্লিষ্ট আইনসমূহ"),
 }
 BENGALI_DIGITS = str.maketrans("০১২৩৪৫৬৭৮৯", "0123456789")
+SECTION_REFERENCE_PATTERN = re.compile(r"ধারা\s*([০-৯0-9]+[ক-হ]?)")
 OUT_OF_SCOPE_MESSAGE = (
     "দুঃখিত, আমাদের সংকলিত ৫০৮টি আইনি ধারার (বাংলাদেশ শ্রম আইন ২০০৬, "
     "ভোক্তা অধিকার সংরক্ষণ আইন ২০০৯ এবং সাইবার সুরক্ষা আইন ২০২৬) মধ্যে "
@@ -1414,12 +1415,13 @@ class BookmarkRequest(BaseModel):
 
 
 def get_vector_collection():
-    """Load the statute collection only when a search request needs it."""
+    """Load and verify the statute index on first use, repairing it if needed."""
     global _vector_collection
     if _vector_collection is None:
         with _vector_collection_lock:
             if _vector_collection is None:
-                _vector_collection = _get_vector_store_module().get_vector_collection()
+                vector_store = _get_vector_store_module()
+                _vector_collection = vector_store.ensure_vector_store()
     return _vector_collection
 
 
@@ -1599,18 +1601,22 @@ def _title_relevance(query: str, section_title: object) -> int:
     return len(_search_terms(query) & _search_terms(str(section_title or "")))
 
 
+def _normalize_section_number(value: object) -> str | None:
+    match = re.match(r"\s*([০-৯0-9]+[ক-হ]?)", str(value or ""))
+    if match is None:
+        return None
+    return match.group(1).translate(BENGALI_DIGITS).casefold()
+
+
 def _requests_action_plan(query: str) -> bool:
     normalized = re.sub(r"\s+", " ", query.casefold())
     return any(marker in normalized for marker in ACTION_INTENT_MARKERS)
 
 
 def _section_scope_matches(statute: dict[str, Any], query: str) -> bool:
-    section_match = re.match(
-        r"[০-৯0-9]+", str(statute.get("section_number") or "")
-    )
-    if section_match is None:
+    section_number = _normalize_section_number(statute.get("section_number"))
+    if section_number is None:
         return False
-    section_number = section_match.group().translate(BENGALI_DIGITS)
     requirements = SECTION_SCOPE_REQUIREMENTS.get(
         (str(statute.get("domain") or ""), section_number)
     )
@@ -1635,14 +1641,14 @@ def _select_relevant_statutes(
         candidate_domains or None,
         normalization=normalization,
     )
-    explicit_section = re.search(r"ধারা\s*([০-৯0-9]+)", query)
+    explicit_section = SECTION_REFERENCE_PATTERN.search(query)
     if explicit_section:
-        requested_number = int(explicit_section.group(1).translate(BENGALI_DIGITS))
+        requested_number = _normalize_section_number(explicit_section.group(1))
         exact = [
             statute
             for statute in statutes
-            if (match := re.match(r"[০-৯0-9]+", str(statute.get("section_number") or "")))
-            and int(match.group().translate(BENGALI_DIGITS)) == requested_number
+            if _normalize_section_number(statute.get("section_number"))
+            == requested_number
         ]
         if exact:
             for _, markers in matched_rules:
@@ -1690,12 +1696,11 @@ def _select_relevant_statutes(
         if _requests_action_plan(query):
             matched_topic_names = {name for name, _ in matched_rules}
             for statute in statutes:
-                section_match = re.match(
-                    r"[০-৯0-9]+", str(statute.get("section_number") or "")
+                section_number = _normalize_section_number(
+                    statute.get("section_number")
                 )
-                if section_match is None:
+                if section_number is None:
                     continue
-                section_number = section_match.group().translate(BENGALI_DIGITS)
                 required_topics = ACTION_PROCEDURE_SECTIONS.get(
                     (str(statute.get("domain") or ""), section_number), set()
                 )
@@ -1777,18 +1782,6 @@ def _needs_verification(
     }
 
 
-def _section_out_of_range(query: str, domain: str) -> tuple[str, int, str] | None:
-    match = re.search(r"ধারা\s*([০-৯0-9]+)", query)
-    if match is None:
-        return None
-    raw_number = match.group(1)
-    section_number = int(raw_number.translate(BENGALI_DIGITS))
-    maximum, domain_name = DOMAIN_MAX_SECTIONS[domain]
-    if section_number < 1 or section_number > maximum:
-        return raw_number, maximum, domain_name
-    return None
-
-
 def _run_search(
     request: SearchRequest,
     context_text: str = "",
@@ -1817,7 +1810,7 @@ def _run_search(
         )
         if part
     )
-    has_section_reference = re.search(r"ধারা\s*[০-৯0-9]+", query) is not None
+    has_section_reference = SECTION_REFERENCE_PATTERN.search(query) is not None
     preferred_domain = request.domain if request.domain != "all" else None
     query_decision = inspect_domain_text(
         expanded_query,
@@ -1862,10 +1855,6 @@ def _run_search(
         and query_decision.reason == "no_supported_domain_signal"
         and not query_decision.blocked_topics
     )
-    rejected = _section_out_of_range(query, request.domain)
-    if rejected is not None:
-        return _out_of_scope(request, query)
-
     selected_topic_match = bool(
         preferred_domain
         and _matched_topic_rules(
@@ -2035,11 +2024,10 @@ def _run_search(
         metadata = metadata or {}
         domain = str(metadata.get("domain") or "")
         section_number = str(metadata.get("section_number") or "")
-        section_match = re.match(r"[০-৯0-9]+", section_number)
-        if section_match is None:
+        normalized_section_number = _normalize_section_number(section_number)
+        if normalized_section_number is None:
             continue
-        numeric_section = int(section_match.group().translate(BENGALI_DIGITS))
-        maximum = DOMAIN_MAX_SECTIONS.get(domain, (0, ""))[0]
+        numeric_section = int(re.match(r"[0-9]+", normalized_section_number).group())
         if (
             (
                 float(distance) > MAX_COSINE_DISTANCE
@@ -2048,7 +2036,6 @@ def _run_search(
             or domain not in DOMAIN_LABELS
             or domain not in search_domains
             or numeric_section < 1
-            or numeric_section > maximum
             or not document
         ):
             continue
@@ -2259,7 +2246,14 @@ def api_logout(
 
 
 @app.post("/api/search")
-def api_search(request: SearchRequest) -> dict[str, object]:
+def api_search(
+    request: SearchRequest,
+    session_token: Annotated[
+        str | None, Cookie(alias=DOCUMENT_SESSION_COOKIE)
+    ] = None,
+) -> dict[str, object]:
+    if request.user_id is not None:
+        _require_document_session(request.user_id, session_token)
     result = _run_search(request, log_success=False)
     if result.get("status") != "success":
         if result.get("status") == "needs_verification":
@@ -3527,7 +3521,11 @@ def api_analyze_document_case(
 async def api_upload_source(
     file: Annotated[UploadFile, File()],
     user_id: Annotated[int, Form(gt=0)],
+    session_token: Annotated[
+        str | None, Cookie(alias=DOCUMENT_SESSION_COOKIE)
+    ] = None,
 ) -> dict[str, object] | JSONResponse:
+    _require_document_session(user_id, session_token)
     _require_user(user_id)
     filename = (file.filename or "").replace("\\", "/").rsplit("/", 1)[-1]
     if not filename.lower().endswith(".pdf"):
@@ -3638,7 +3636,11 @@ async def api_upload_source(
 @app.get("/api/sources")
 def api_get_sources(
     user_id: Annotated[int, Query(ge=1)],
+    session_token: Annotated[
+        str | None, Cookie(alias=DOCUMENT_SESSION_COOKIE)
+    ] = None,
 ) -> list[dict[str, object]]:
+    _require_document_session(user_id, session_token)
     _require_user(user_id)
     return get_user_sources(user_id)
 
@@ -3647,7 +3649,11 @@ def api_get_sources(
 def api_delete_source(
     source_id: int,
     user_id: Annotated[int, Query(ge=1)],
+    session_token: Annotated[
+        str | None, Cookie(alias=DOCUMENT_SESSION_COOKIE)
+    ] = None,
 ) -> dict[str, str]:
+    _require_document_session(user_id, session_token)
     _require_user(user_id)
     if not delete_uploaded_source(source_id, user_id):
         raise HTTPException(status_code=404, detail="উৎস নথিটি পাওয়া যায়নি।")
@@ -3655,7 +3661,13 @@ def api_delete_source(
 
 
 @app.post("/api/analyze-case")
-def api_analyze_case(request: CaseAnalysisRequest) -> dict[str, object]:
+def api_analyze_case(
+    request: CaseAnalysisRequest,
+    session_token: Annotated[
+        str | None, Cookie(alias=DOCUMENT_SESSION_COOKIE)
+    ] = None,
+) -> dict[str, object]:
+    _require_document_session(request.user_id, session_token)
     _require_user(request.user_id)
     domain = request.domain
     source_summary: list[dict[str, Any]] = []
@@ -3740,7 +3752,13 @@ def api_analyze_case(request: CaseAnalysisRequest) -> dict[str, object]:
 
 
 @app.post("/api/export-case-plan")
-def api_export_case_plan(request: CasePlanExportRequest) -> StreamingResponse:
+def api_export_case_plan(
+    request: CasePlanExportRequest,
+    session_token: Annotated[
+        str | None, Cookie(alias=DOCUMENT_SESSION_COOKIE)
+    ] = None,
+) -> StreamingResponse:
+    _require_document_session(request.user_id, session_token)
     _require_user(request.user_id)
     try:
         content = build_case_plan_docx(request.query, request.analysis)
@@ -3758,7 +3776,14 @@ def api_export_case_plan(request: CasePlanExportRequest) -> StreamingResponse:
 
 
 @app.post("/api/generate-draft")
-def api_generate_draft(request: DraftRequest) -> dict[str, object]:
+def api_generate_draft(
+    request: DraftRequest,
+    session_token: Annotated[
+        str | None, Cookie(alias=DOCUMENT_SESSION_COOKIE)
+    ] = None,
+) -> dict[str, object]:
+    if request.user_id is not None:
+        _require_document_session(request.user_id, session_token)
     search_request = SearchRequest(
         query=request.query,
         domain=request.domain,
@@ -3846,7 +3871,11 @@ def api_generate_draft(request: DraftRequest) -> dict[str, object]:
 def api_audit_logs(
     user_id: Annotated[int, Query(ge=1)],
     limit: Annotated[int, Query(ge=1, le=1000)] = 50,
+    session_token: Annotated[
+        str | None, Cookie(alias=DOCUMENT_SESSION_COOKIE)
+    ] = None,
 ) -> dict[str, object]:
+    _require_document_session(user_id, session_token)
     role = _require_user(user_id)
     return {
         "logs": get_audit_trail(user_id=user_id, role=role, limit=limit),
@@ -3864,7 +3893,11 @@ def _csv_safe_value(value: object) -> str:
 @app.get("/api/audit-logs/csv")
 def api_audit_logs_csv(
     user_id: Annotated[int, Query(ge=1)],
+    session_token: Annotated[
+        str | None, Cookie(alias=DOCUMENT_SESSION_COOKIE)
+    ] = None,
 ) -> StreamingResponse:
+    _require_document_session(user_id, session_token)
     role = _require_user(user_id)
     rows = get_audit_trail(user_id=user_id, role=role, limit=100000)
     columns = [
@@ -3889,7 +3922,13 @@ def api_audit_logs_csv(
 
 
 @app.post("/api/bookmarks")
-def api_add_bookmark(request: BookmarkRequest) -> dict[str, str]:
+def api_add_bookmark(
+    request: BookmarkRequest,
+    session_token: Annotated[
+        str | None, Cookie(alias=DOCUMENT_SESSION_COOKIE)
+    ] = None,
+) -> dict[str, str]:
+    _require_document_session(request.user_id, session_token)
     _require_user(request.user_id)
     succeeded, message = add_bookmark(
         request.user_id,
@@ -3908,7 +3947,11 @@ def api_add_bookmark(request: BookmarkRequest) -> dict[str, str]:
 @app.get("/api/bookmarks")
 def api_get_bookmarks(
     user_id: Annotated[int, Query(ge=1)],
+    session_token: Annotated[
+        str | None, Cookie(alias=DOCUMENT_SESSION_COOKIE)
+    ] = None,
 ) -> list[dict[str, object]]:
+    _require_document_session(user_id, session_token)
     _require_user(user_id)
     return get_user_bookmarks(user_id)
 
@@ -3917,7 +3960,11 @@ def api_get_bookmarks(
 def api_delete_bookmark(
     bookmark_id: int,
     user_id: Annotated[int, Query(ge=1)],
+    session_token: Annotated[
+        str | None, Cookie(alias=DOCUMENT_SESSION_COOKIE)
+    ] = None,
 ) -> dict[str, str]:
+    _require_document_session(user_id, session_token)
     _require_user(user_id)
     if not any(
         int(bookmark["id"]) == bookmark_id
