@@ -22,7 +22,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field
 from pypdf import PdfReader
-from backend.pdf_ocr import dominant_domains
+from backend.pdf_ocr import dominant_domains, domain_score_map
 from pypdf.errors import PdfReadError
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -3155,6 +3155,7 @@ def _retrieve_pdf_case_statutes(
     evidence_passages: list[dict[str, object]],
     matched_topics: list[tuple[str, tuple[str, ...]]],
     allowed_domains: set[str] | None = None,
+    domain_scores: dict[str, int] | None = None,
 ) -> list[dict[str, Any]]:
     try:
         collection = get_vector_collection()
@@ -3284,8 +3285,24 @@ def _retrieve_pdf_case_statutes(
                 "excerpt": str(passage.get("text") or "")[:600],
             }
             ranked.append(entry)
+        boilerplate = ("রহিতকরণ", "হেফাজত", "সংজ্ঞা", "অনুদিত", "প্রবর্তন", "সংক্ষিপ্ত শিরোনাম")
+        for entry in ranked:
+            if any(word in entry["section_title"] for word in boilerplate):
+                entry["score"] = round(entry["score"] - 0.15, 4)
+        lead_domain = ""
+        present = {entry["domain"] for entry in ranked}
+        if present:
+            totals = {
+                d: sum(e["score"] for e in ranked if e["domain"] == d)
+                for d in present
+            }
+            lead_domain = max(
+                present,
+                key=lambda d: ((domain_scores or {}).get(d, 0), totals[d]),
+            )
         ranked.sort(
             key=lambda entry: (
+                entry["domain"] != lead_domain,
                 -entry["score"],
                 entry["domain"],
                 entry["section_number"],
@@ -3404,6 +3421,7 @@ def api_analyze_document_case(
         evidence_passages=evidence_passages,
         matched_topics=matched_document_topics,
         allowed_domains=dominant_domains(document_context),
+        domain_scores=domain_score_map(document_context),
     )
     for statute in statutes:
         trigger = statute.get("pdf_trigger")
