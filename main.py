@@ -78,13 +78,8 @@ logger = logging.getLogger(__name__)
 
 Domain = Literal["labour_law", "consumer_rights", "cyber_law", "all"]
 
-DOMAIN_MAX_SECTIONS: dict[str, tuple[int, str]] = {
-    "labour_law": (354, "বাংলাদেশ শ্রম আইন, ২০০৬"),
-    "consumer_rights": (82, "ভোক্তা-অধিকার সংরক্ষণ আইন, ২০০৯"),
-    "cyber_law": (51, "সাইবার সুরক্ষা আইন, ২০২৬"),
-    "all": (354, "সংশ্লিষ্ট আইনসমূহ"),
-}
 BENGALI_DIGITS = str.maketrans("০১২৩৪৫৬৭৮৯", "0123456789")
+SECTION_REFERENCE_PATTERN = re.compile(r"ধারা\s*([০-৯0-9]+[ক-হ]?)")
 OUT_OF_SCOPE_MESSAGE = (
     "দুঃখিত, আমাদের সংকলিত ৫০৮টি আইনি ধারার (বাংলাদেশ শ্রম আইন ২০০৬, "
     "ভোক্তা অধিকার সংরক্ষণ আইন ২০০৯ এবং সাইবার সুরক্ষা আইন ২০২৬) মধ্যে "
@@ -1494,18 +1489,22 @@ def _title_relevance(query: str, section_title: object) -> int:
     return len(_search_terms(query) & _search_terms(str(section_title or "")))
 
 
+def _normalize_section_number(value: object) -> str | None:
+    match = re.match(r"\s*([০-৯0-9]+[ক-হ]?)", str(value or ""))
+    if match is None:
+        return None
+    return match.group(1).translate(BENGALI_DIGITS).casefold()
+
+
 def _requests_action_plan(query: str) -> bool:
     normalized = re.sub(r"\s+", " ", query.casefold())
     return any(marker in normalized for marker in ACTION_INTENT_MARKERS)
 
 
 def _section_scope_matches(statute: dict[str, Any], query: str) -> bool:
-    section_match = re.match(
-        r"[০-৯0-9]+", str(statute.get("section_number") or "")
-    )
-    if section_match is None:
+    section_number = _normalize_section_number(statute.get("section_number"))
+    if section_number is None:
         return False
-    section_number = section_match.group().translate(BENGALI_DIGITS)
     requirements = SECTION_SCOPE_REQUIREMENTS.get(
         (str(statute.get("domain") or ""), section_number)
     )
@@ -1524,14 +1523,14 @@ def _select_relevant_statutes(
         if statute.get("domain")
     }
     matched_rules = _matched_topic_rules(query, candidate_domains or None)
-    explicit_section = re.search(r"ধারা\s*([০-৯0-9]+)", query)
+    explicit_section = SECTION_REFERENCE_PATTERN.search(query)
     if explicit_section:
-        requested_number = int(explicit_section.group(1).translate(BENGALI_DIGITS))
+        requested_number = _normalize_section_number(explicit_section.group(1))
         exact = [
             statute
             for statute in statutes
-            if (match := re.match(r"[০-৯0-9]+", str(statute.get("section_number") or "")))
-            and int(match.group().translate(BENGALI_DIGITS)) == requested_number
+            if _normalize_section_number(statute.get("section_number"))
+            == requested_number
         ]
         if exact:
             for _, markers in matched_rules:
@@ -1579,12 +1578,11 @@ def _select_relevant_statutes(
         if _requests_action_plan(query):
             matched_topic_names = {name for name, _ in matched_rules}
             for statute in statutes:
-                section_match = re.match(
-                    r"[০-৯0-9]+", str(statute.get("section_number") or "")
+                section_number = _normalize_section_number(
+                    statute.get("section_number")
                 )
-                if section_match is None:
+                if section_number is None:
                     continue
-                section_number = section_match.group().translate(BENGALI_DIGITS)
                 required_topics = ACTION_PROCEDURE_SECTIONS.get(
                     (str(statute.get("domain") or ""), section_number), set()
                 )
@@ -1666,18 +1664,6 @@ def _needs_verification(
     }
 
 
-def _section_out_of_range(query: str, domain: str) -> tuple[str, int, str] | None:
-    match = re.search(r"ধারা\s*([০-৯0-9]+)", query)
-    if match is None:
-        return None
-    raw_number = match.group(1)
-    section_number = int(raw_number.translate(BENGALI_DIGITS))
-    maximum, domain_name = DOMAIN_MAX_SECTIONS[domain]
-    if section_number < 1 or section_number > maximum:
-        return raw_number, maximum, domain_name
-    return None
-
-
 def _run_search(
     request: SearchRequest,
     context_text: str = "",
@@ -1695,7 +1681,7 @@ def _run_search(
     if conversational_intents and _is_chat_intent(query):
         return {"status": "chat", "message": CHAT_REPLY, "results": []}
 
-    has_section_reference = re.search(r"ধারা\s*[০-৯0-9]+", query) is not None
+    has_section_reference = SECTION_REFERENCE_PATTERN.search(query) is not None
     preferred_domain = request.domain if request.domain != "all" else None
     query_decision = inspect_domain_text(
         query,
@@ -1722,10 +1708,6 @@ def _run_search(
                 preferred_domain=preferred_domain,
                 allow_section_reference=has_section_reference,
             )
-
-    rejected = _section_out_of_range(query, request.domain)
-    if rejected is not None:
-        return _out_of_scope(request, query)
 
     selected_topic_match = bool(
         preferred_domain
@@ -1845,11 +1827,10 @@ def _run_search(
         metadata = metadata or {}
         domain = str(metadata.get("domain") or "")
         section_number = str(metadata.get("section_number") or "")
-        section_match = re.match(r"[০-৯0-9]+", section_number)
-        if section_match is None:
+        normalized_section_number = _normalize_section_number(section_number)
+        if normalized_section_number is None:
             continue
-        numeric_section = int(section_match.group().translate(BENGALI_DIGITS))
-        maximum = DOMAIN_MAX_SECTIONS.get(domain, (0, ""))[0]
+        numeric_section = int(re.match(r"[0-9]+", normalized_section_number).group())
         if (
             (
                 float(distance) > MAX_COSINE_DISTANCE
@@ -1858,7 +1839,6 @@ def _run_search(
             or domain not in DOMAIN_LABELS
             or domain not in search_domains
             or numeric_section < 1
-            or numeric_section > maximum
             or not document
         ):
             continue
