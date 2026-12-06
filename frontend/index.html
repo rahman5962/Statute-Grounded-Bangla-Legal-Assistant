@@ -162,6 +162,13 @@
       .history-item[aria-current="true"] { background: rgba(255,255,255,.09); color: #fff; }
       .history-item .history-actions { opacity: 0; transition: opacity .16s ease; }
       .history-item:hover .history-actions, .history-item:focus-within .history-actions { opacity: 1; }
+      #app-view.admin-mode main > *:not(#admin-view) { display: none !important; }
+      #app-view.admin-mode .app-sidebar #new-chat,
+      #app-view.admin-mode .app-sidebar #conversation-search,
+      #app-view.admin-mode .app-sidebar #conversation-history,
+      #app-view.admin-mode .app-sidebar nav,
+      #app-view.admin-mode .app-sidebar [aria-label="সাম্প্রতিক"] { display: none !important; }
+      #app-view.admin-mode { min-height: 100dvh; }
       #app-view.chat-mode { height: 100dvh; min-height: 0; overflow: hidden; }
       .chat-mode > .app-sidebar { display: flex !important; }
       .chat-mode > div { padding-left: 272px !important; }
@@ -570,6 +577,28 @@
             <article class="glass min-w-0 break-words whitespace-normal overflow-hidden rounded-2xl p-4 sm:p-5"><div class="flex items-center justify-between"><span class="text-xs text-slate-400 sm:text-sm">সাইবার সুরক্ষা আইন, ২০২৬</span><span class="text-violet-300">◈</span></div><p class="mt-3 text-3xl font-bold">৫১</p><p class="mt-1 text-xs text-slate-500">ডিজিটাল নিরাপত্তা ও সাইবার</p></article>
           </section>
 
+          <section id="admin-view" class="hidden min-w-0">
+            <div class="mb-6 flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
+              <div><p class="text-xs font-semibold uppercase tracking-[.18em] text-amber-300">ADMIN MAINTENANCE</p><h1 class="mt-1 text-3xl font-semibold">অ্যাডমিন কনট্রোল প্যানেল</h1><p class="mt-2 text-sm text-slate-400">নতুন আইন PDF ও ব্যবহারকারী অ্যাক্সেস পরিচালনা করুন। চ্যাট এই অ্যাকাউন্টে উপলব্ধ নয়।</p></div>
+            </div>
+            <div class="grid min-w-0 gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(320px,.8fr)]">
+              <section class="rounded-2xl border border-amber-300/20 bg-amber-300/[.03] p-4 sm:p-5">
+                <div class="mb-4"><p class="text-xs font-semibold uppercase tracking-[.16em] text-amber-200">RAG LAW LIBRARY</p><h2 class="mt-1 text-xl font-semibold">নতুন আইন PDF যোগ করুন</h2></div>
+                <label for="admin-maint-domain" class="mb-1 block text-xs text-slate-400">আইনের ক্ষেত্র</label>
+                <select id="admin-maint-domain" class="field mb-3 px-3 py-2 text-sm"><option value="labour_law">শ্রম আইন</option><option value="consumer_rights">ভোক্তা অধিকার আইন</option><option value="cyber_law">সাইবার আইন</option></select>
+                <input id="admin-maint-file" class="field mb-3 px-3 py-2 text-sm" type="file" accept="application/pdf,.pdf">
+                <button id="admin-maint-upload" class="w-full rounded-xl bg-amber-200 px-4 py-3 text-sm font-bold text-slate-950" type="button">PDF আপলোড ও RAG-এ যোগ করুন</button>
+                <p id="admin-maint-message" class="mt-3 hidden rounded-xl border px-3 py-2 text-xs leading-5" role="status"></p>
+                <div class="mt-5 border-t border-white/[.07] pt-4"><div class="mb-3 flex items-center justify-between"><h3 class="text-sm font-semibold text-slate-200">RAG-এ থাকা আইন PDF</h3><button id="admin-maint-laws-refresh" class="rounded-lg border border-white/10 px-3 py-2 text-xs text-slate-400 hover:bg-white/5" type="button">রিফ্রেশ</button></div><div id="admin-maint-laws-list" class="grid max-h-80 gap-2 overflow-y-auto"></div></div>
+              </section>
+              <section class="rounded-2xl border border-white/[.08] p-4 sm:p-5">
+                <div class="mb-4 flex items-center justify-between gap-3"><div><p class="text-xs font-semibold uppercase tracking-[.16em] text-mint">USER ACCESS</p><h2 class="mt-1 text-xl font-semibold">ব্যবহারকারী পরিচালনা</h2></div><button id="admin-maint-users-refresh" class="rounded-lg border border-white/10 px-3 py-2 text-xs text-slate-400 hover:bg-white/5" type="button">রিফ্রেশ</button></div>
+                <p id="admin-maint-users-message" class="mb-3 hidden rounded-xl border px-3 py-2 text-xs" role="status"></p>
+                <div id="admin-maint-users-list" class="grid max-h-96 gap-2 overflow-y-auto"></div>
+              </section>
+            </div>
+          </section>
+
           <section id="view-search" class="app-view">
             <div class="mb-5 flex flex-wrap items-end justify-between gap-3">
               <div><p class="text-xs font-semibold uppercase tracking-[.18em] text-slate-500">আইনসাথী AI</p><h2 class="mt-1 text-2xl font-semibold">আইনি অনুসন্ধান</h2></div>
@@ -612,6 +641,19 @@
                     <button id="refresh-sources" class="shrink-0 rounded-lg border border-white/10 px-2.5 py-1.5 text-xs text-slate-400 transition hover:bg-white/5 hover:text-white" type="button" title="উৎস তালিকা রিফ্রেশ করুন">↻</button>
                   </div>
                   <p class="mb-3 text-xs leading-5 text-slate-500">চ্যাটের <span class="font-semibold text-violet-200">+</span> চাপ দিয়ে PDF যোগ করুন। শুধু শ্রম, ভোক্তা অধিকার ও সাইবার আইনের selectable-text PDF গ্রহণ করা হবে।</p>
+                  <div id="admin-law-panel" class="mb-4 hidden rounded-xl border border-amber-300/20 bg-amber-300/[.04] p-3">
+                    <p class="mb-2 text-sm font-semibold text-amber-100">অ্যাডমিন · নতুন আইন RAG-এ যোগ করুন</p>
+                    <label for="admin-law-domain" class="mb-1 block text-xs text-slate-400">আইনের ক্ষেত্র</label>
+                    <select id="admin-law-domain" class="field mb-2 px-3 py-2 text-sm">
+                      <option value="labour_law">শ্রম আইন</option>
+                      <option value="consumer_rights">ভোক্তা অধিকার আইন</option>
+                      <option value="cyber_law">সাইবার আইন</option>
+                    </select>
+                    <input id="admin-law-file" class="field mb-2 px-3 py-2 text-sm" type="file" accept="application/pdf,.pdf">
+                    <button id="admin-law-upload" class="w-full rounded-lg bg-amber-200 px-3 py-2 text-sm font-semibold text-slate-950" type="button">PDF আপলোড ও সূচিবদ্ধ করুন</button>
+                    <p id="admin-law-message" class="mt-2 hidden text-xs leading-5" role="status" aria-live="polite"></p>
+                    <div class="mt-3 border-t border-amber-300/10 pt-3"><div class="mb-2 flex items-center justify-between"><p class="text-xs font-semibold text-amber-100">RAG-এ থাকা আইন PDF</p><button id="admin-laws-refresh" class="rounded-md px-2 py-1 text-[11px] text-slate-400 hover:bg-white/5" type="button">রিফ্রেশ</button></div><div id="admin-laws-list" class="grid max-h-48 gap-2 overflow-y-auto"></div></div>
+                  </div>
                   <div id="source-message" class="mb-3 hidden min-w-0 break-words whitespace-normal overflow-hidden rounded-xl border px-3 py-2.5 text-xs" role="status" aria-live="polite"></div>
                   <div id="source-list" class="grid min-w-0 gap-3"></div>
                 </section>
@@ -782,9 +824,26 @@
       </form>
     </dialog>
 
+    <dialog id="settings-modal" class="w-[min(92vw,620px)] max-w-none rounded-3xl border border-white/10 bg-panel p-0 text-slate-100 shadow-2xl">
+      <div class="flex items-start justify-between gap-4 border-b border-white/[.08] px-5 py-4">
+        <div><p class="text-xs font-semibold uppercase tracking-[.18em] text-mint">SYSTEM SETTINGS</p><h2 class="mt-1 text-xl font-semibold">সেটিংস</h2></div>
+        <button id="settings-close" class="rounded-lg p-2 text-slate-400 hover:bg-white/5 hover:text-white" type="button" aria-label="বন্ধ করুন">✕</button>
+      </div>
+      <div class="grid max-h-[75vh] gap-5 overflow-y-auto p-5">
+        <section class="rounded-2xl border border-white/[.08] p-4">
+          <div class="flex items-center justify-between gap-3"><div><h3 class="font-semibold">ডিসপ্লে থিম</h3><p class="mt-1 text-xs text-slate-400">আলো বা অন্ধকার মোড বেছে নিন।</p></div><button id="settings-theme-toggle" class="rounded-xl border border-white/10 px-4 py-2 text-sm text-slate-300 hover:bg-white/5" type="button">থিম পরিবর্তন</button></div>
+        </section>
+        <section id="admin-user-panel" class="hidden rounded-2xl border border-amber-300/20 bg-amber-300/[.03] p-4">
+          <div class="mb-3 flex items-center justify-between gap-3"><div><h3 class="font-semibold text-amber-100">অ্যাডমিন · ব্যবহারকারী পরিচালনা</h3><p class="mt-1 text-xs text-slate-400">ব্লক করা অ্যাকাউন্ট নতুন সেশন ব্যবহার করতে পারবে না।</p></div><button id="admin-users-refresh" class="rounded-lg border border-white/10 px-3 py-2 text-xs text-slate-300 hover:bg-white/5" type="button">রিফ্রেশ</button></div>
+          <div id="admin-users-message" class="mb-3 hidden rounded-xl border px-3 py-2 text-xs" role="status"></div>
+          <div id="admin-user-list" class="grid max-h-72 gap-2 overflow-y-auto"></div>
+        </section>
+      </div>
+    </dialog>
+
     <script>
       const API = "/api";
-      const ROLE_NAMES = { citizen: "নাগরিক", lawyer: "আইনজীবী", student: "শিক্ষার্থী" };
+      const ROLE_NAMES = { citizen: "নাগরিক", lawyer: "আইনজীবী", student: "শিক্ষার্থী", admin: "অ্যাডমিন" };
       const DOMAIN_NAMES = {
         all: "সকল আইন",
         labour_law: "বাংলাদেশ শ্রম আইন, ২০০৬",
@@ -822,6 +881,7 @@
       const searchMessage = byId("search-message");
       const draftModal = byId("draft-modal");
       const conversationModal = byId("conversation-modal");
+      const settingsModal = byId("settings-modal");
 
       async function apiRequest(path, options = {}) {
         const isFormData = options.body instanceof FormData;
@@ -893,16 +953,26 @@
         }
         authView.classList.add("hidden");
         appView.classList.remove("hidden");
-        appView.classList.add("chat-mode");
-        if (conversationUserId !== String(currentUser.id)) loadConversationState();
+        const isAdmin = currentUser.role === "admin";
         const name = currentUser.full_name || "ব্যবহারকারী";
         const initial = Array.from(name.trim())[0] || "আ";
-        byId("welcome-name").textContent = name;
         byId("sidebar-name").textContent = name;
         byId("sidebar-role").textContent = ROLE_NAMES[currentUser.role] || ROLE_NAMES.citizen;
         byId("welcome-role").textContent = `${ROLE_NAMES[currentUser.role] || ROLE_NAMES.citizen} · সক্রিয়`;
         byId("user-avatar").textContent = initial;
+        appView.classList.toggle("admin-mode", isAdmin);
+        appView.classList.toggle("chat-mode", !isAdmin);
+        byId("admin-view").classList.toggle("hidden", !isAdmin);
+        if (isAdmin) {
+          document.querySelectorAll(".app-view").forEach((section) => section.classList.add("hidden"));
+          loadAdminMaintenanceData();
+          return;
+        }
+        if (conversationUserId !== String(currentUser.id)) loadConversationState();
+        byId("welcome-name").textContent = name;
         byId("audit-csv").href = `${API}/audit-logs/csv?user_id=${encodeURIComponent(currentUser.id)}`;
+        byId("admin-law-panel").classList.toggle("hidden", currentUser.role !== "admin");
+        if (currentUser.role === "admin") loadAdminLaws();
         loadBookmarkCount();
         loadSources();
         loadDocuments();
@@ -1774,9 +1844,16 @@
           const notice = document.createElement("div");
           notice.className = "min-w-0 break-words whitespace-normal overflow-hidden rounded-xl border border-amber-300/25 bg-amber-300/[.07] p-4";
           notice.append(
-            makeText("p", "font-semibold text-amber-100", result.status === "needs_verification" ? "আরও যাচাই প্রয়োজন" : "এই বিষয়ে কোনো তথ্য নেই"),
-            makeText("p", "mt-1 break-words whitespace-normal text-sm leading-6 text-amber-50/90", result.message || "দুঃখিত, সংকলিত আইনি ধারায় এই প্রশ্নের বিষয়ে কোনো তথ্য পাওয়া যায়নি।")
+            makeText("p", "font-semibold text-amber-100", result.status === "needs_verification" ? "আরও যাচাই প্রয়োজন" : "এই বিষয়ে স্থানীয় সংকলন থেকে তথ্য নেই")
           );
+          if (result.generated_answer) {
+            notice.append(makeText("p", "mt-2 whitespace-pre-wrap break-words text-sm leading-7 text-slate-100", result.generated_answer));
+          } else {
+            notice.append(makeText("p", "mt-1 break-words whitespace-normal text-sm leading-6 text-amber-50/90", result.message || "দুঃখিত, সংকলিত আইনি ধারায় এই প্রশ্নের বিষয়ে কোনো তথ্য পাওয়া যায়নি।"));
+          }
+          if (result.answer_source) {
+            notice.append(makeText("p", "mt-2 text-xs text-slate-500", result.answer_source));
+          }
           bubble.append(notice);
         } else if (result.status === "success" && Array.isArray(result.document_citations)) {
           renderDocumentAnswer(bubble, result);
@@ -1787,6 +1864,11 @@
               "mb-3 inline-flex max-w-full break-words rounded-full border border-amber-300/20 bg-amber-300/[.07] px-3 py-1.5 text-xs font-semibold text-amber-100",
               `Case Analysis: ${result.case_type_bn}`
             ));
+          }
+          if (result.generated_answer) {
+            bubble.append(makeText("p", "mb-3 whitespace-pre-wrap break-words rounded-xl border border-mint/20 bg-mint/[.04] p-4 text-sm leading-7 text-slate-100", result.generated_answer));
+          } else if (result.answer_source) {
+            bubble.append(makeText("p", "mb-3 text-xs text-slate-500", result.answer_source));
           }
           renderCasePlan(bubble, result, query);
           bubble.append(makeText("p", "mb-3 break-words whitespace-normal text-sm leading-6 text-slate-300", `${result.results.length}টি প্রাসঙ্গিক আইনি তথ্য পাওয়া গেছে।`));
@@ -2827,16 +2909,31 @@
         }
       }
 
-      function startVoiceInput() {
+      async function startVoiceInput() {
         const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
         if (!Recognition) {
-          setSearchMessage("এই ব্রাউজারে Speech Recognition সমর্থিত নয়। Chrome বা Edge-এ চেষ্টা করুন।", "warning");
+          setSearchMessage("এই ব্রাউজারে ভয়েস সার্চ নেই। Chrome বা Edge ব্যবহার করুন এবং HTTPS বা localhost থেকে খুলুন।", "warning");
           return;
         }
         if (speechRecognition) {
           speechRecognition.stop();
           return;
         }
+        if (!navigator.mediaDevices?.getUserMedia) {
+          setSearchMessage("এই ব্রাউজারে মাইক্রোফোন অনুমতি পাওয়া যাচ্ছে না। HTTPS বা localhost থেকে চালান।", "warning");
+          return;
+        }
+        let microphoneStream = null;
+        try {
+          microphoneStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        } catch (error) {
+          setSearchMessage(error.name === "NotAllowedError"
+            ? "মাইক্রোফোন ব্যবহারের অনুমতি দিন, তারপর আবার চেষ্টা করুন।"
+            : "মাইক্রোফোন চালু করা যায়নি। ডিভাইস ও অনুমতি পরীক্ষা করুন।", "warning");
+          return;
+        }
+        microphoneStream.getTracks().forEach((track) => track.stop());
+
         finalTranscript = "";
         speechRecognition = new Recognition();
         speechRecognition.lang = "bn-BD";
@@ -2883,7 +2980,7 @@
           byId("voice-label").textContent = "বাংলায় বলুন";
           if (hasTranscript) {
             setSearchMessage("কথা লিখে নেওয়া হয়েছে — পাঠানোর আগে সম্পাদনা করতে পারেন।");
-            searchQuery.focus();
+            if (searchQuery.value.trim()) searchForm.requestSubmit();
           }
         };
         try {
@@ -2896,6 +2993,246 @@
 
       function stopVoiceInput() {
         if (speechRecognition) speechRecognition.stop();
+      }
+
+      async function loadAdminUsers() {
+        if (!currentUser || currentUser.role !== "admin") return;
+        const list = byId("admin-user-list");
+        const message = byId("admin-users-message");
+        list.textContent = "লোড হচ্ছে…";
+        message.className = "mb-3 hidden rounded-xl border px-3 py-2 text-xs";
+        try {
+          const data = await apiRequest(`/admin/users?user_id=${encodeURIComponent(currentUser.id)}`);
+          const users = (data.users || []).filter((user) => user.role !== "admin");
+          list.replaceChildren();
+          if (!users.length) {
+            list.append(makeText("p", "rounded-xl border border-white/[.07] p-3 text-xs text-slate-500", "এখনো কোনো সাধারণ ব্যবহারকারী নেই।"));
+            return;
+          }
+          users.forEach((user) => {
+            const blocked = Number(user.is_blocked) === 1;
+            const row = document.createElement("div");
+            row.className = "flex items-center justify-between gap-3 rounded-xl border border-white/[.07] bg-white/[.02] p-3";
+            const identity = document.createElement("div");
+            identity.className = "min-w-0";
+            identity.append(makeText("p", "truncate text-sm font-semibold text-slate-200", user.full_name || user.email));
+            identity.append(makeText("p", "mt-1 truncate text-xs text-slate-500", user.email));
+            const button = makeText("button", `shrink-0 rounded-lg px-3 py-2 text-xs font-semibold ${blocked ? "bg-mint text-slate-950" : "bg-rose-400/15 text-rose-200"}`, blocked ? "আনব্লক" : "ব্লক");
+            button.type = "button";
+            button.addEventListener("click", async () => {
+              button.disabled = true;
+              try {
+                await apiRequest(`/admin/users/${encodeURIComponent(user.id)}/block?user_id=${encodeURIComponent(currentUser.id)}&blocked=${blocked ? "false" : "true"}`, { method: "POST" });
+                message.textContent = blocked ? "ব্যবহারকারী পুনরায় সক্রিয় হয়েছে।" : "ব্যবহারকারী ব্লক করা হয়েছে।";
+                message.className = "mb-3 rounded-xl border border-emerald-400/20 bg-emerald-400/10 px-3 py-2 text-xs text-emerald-200";
+                await loadAdminUsers();
+              } catch (error) {
+                message.textContent = error.message || "ব্যবহারকারী পরিবর্তন করা যায়নি।";
+                message.className = "mb-3 rounded-xl border border-rose-400/20 bg-rose-400/10 px-3 py-2 text-xs text-rose-200";
+                button.disabled = false;
+              }
+            });
+            row.append(identity, button);
+            list.append(row);
+          });
+        } catch (error) {
+          list.replaceChildren(makeText("p", "text-xs text-rose-200", error.message || "ব্যবহারকারীর তালিকা লোড করা যায়নি।"));
+        }
+      }
+
+      async function loadAdminLaws() {
+        if (!currentUser || currentUser.role !== "admin") return;
+        const list = byId("admin-laws-list");
+        list.textContent = "লোড হচ্ছে…";
+        try {
+          const data = await apiRequest(`/admin/laws?user_id=${encodeURIComponent(currentUser.id)}`);
+          const laws = data.laws || [];
+          list.replaceChildren();
+          if (!laws.length) {
+            list.append(makeText("p", "text-xs text-slate-500", "এখনো কোনো আইন PDF RAG-এ যুক্ত হয়নি।"));
+            return;
+          }
+          laws.forEach((law) => {
+            const row = document.createElement("div");
+            row.className = "flex items-center justify-between gap-2 rounded-lg border border-white/[.07] p-2";
+            const info = document.createElement("div");
+            info.className = "min-w-0";
+            info.append(makeText("p", "truncate text-xs font-semibold text-slate-200", law.filename));
+            info.append(makeText("p", "mt-1 text-[10px] text-slate-500", `${law.page_count || 0} পৃষ্ঠা · ${law.chunk_count || 0} chunk`));
+            const remove = makeText("button", "shrink-0 rounded-md border border-rose-400/20 px-2 py-1 text-[10px] text-rose-200 hover:bg-rose-400/10", "মুছুন");
+            remove.type = "button";
+            remove.addEventListener("click", async () => {
+              remove.disabled = true;
+              try {
+                await apiRequest(`/admin/laws/${encodeURIComponent(law.id)}?user_id=${encodeURIComponent(currentUser.id)}`, { method: "DELETE" });
+                await loadAdminLaws();
+              } catch (error) {
+                byId("admin-law-message").textContent = error.message || "আইন PDF মুছে ফেলা যায়নি।";
+                byId("admin-law-message").className = "mt-2 rounded-xl border border-rose-400/20 bg-rose-400/10 px-3 py-2 text-xs text-rose-200";
+                remove.disabled = false;
+              }
+            });
+            row.append(info, remove);
+            list.append(row);
+          });
+        } catch (error) {
+          list.replaceChildren(makeText("p", "text-xs text-rose-200", error.message || "আইন তালিকা লোড করা যায়নি।"));
+        }
+      }
+
+      async function loadAdminMaintenanceUsers() {
+        if (!currentUser || currentUser.role !== "admin") return;
+        const list = byId("admin-maint-users-list");
+        const message = byId("admin-maint-users-message");
+        list.textContent = "লোড হচ্ছে…";
+        message.className = "mb-3 hidden rounded-xl border px-3 py-2 text-xs";
+        try {
+          const data = await apiRequest(`/admin/users?user_id=${encodeURIComponent(currentUser.id)}`);
+          const users = (data.users || []).filter((user) => user.role !== "admin");
+          list.replaceChildren();
+          if (!users.length) {
+            list.append(makeText("p", "rounded-xl border border-white/[.07] p-3 text-xs text-slate-500", "এখনো কোনো সাধারণ ব্যবহারকারী নেই।"));
+            return;
+          }
+          users.forEach((user) => {
+            const blocked = Number(user.is_blocked) === 1;
+            const row = document.createElement("div");
+            row.className = "flex items-center justify-between gap-3 rounded-xl border border-white/[.07] bg-white/[.02] p-3";
+            const identity = document.createElement("div");
+            identity.className = "min-w-0";
+            identity.append(makeText("p", "truncate text-sm font-semibold text-slate-200", user.full_name || user.email));
+            identity.append(makeText("p", "mt-1 truncate text-xs text-slate-500", user.email));
+            if (blocked) identity.append(makeText("p", "mt-1 text-[10px] text-rose-300", "ব্লক করা"));
+            const button = makeText("button", `shrink-0 rounded-lg px-3 py-2 text-xs font-semibold ${blocked ? "bg-mint text-slate-950" : "bg-rose-400/15 text-rose-200"}`, blocked ? "আনব্লক" : "ব্লক");
+            button.type = "button";
+            button.addEventListener("click", async () => {
+              button.disabled = true;
+              try {
+                await apiRequest(`/admin/users/${encodeURIComponent(user.id)}/block?user_id=${encodeURIComponent(currentUser.id)}&blocked=${blocked ? "false" : "true"}`, { method: "POST" });
+                message.textContent = blocked ? "ব্যবহারকারী পুনরায় সক্রিয় হয়েছে।" : "ব্যবহারকারী ব্লক করা হয়েছে।";
+                message.className = "mb-3 rounded-xl border border-emerald-400/20 bg-emerald-400/10 px-3 py-2 text-xs text-emerald-200";
+                await loadAdminMaintenanceUsers();
+              } catch (error) {
+                message.textContent = error.message || "ব্যবহারকারী পরিবর্তন করা যায়নি।";
+                message.className = "mb-3 rounded-xl border border-rose-400/20 bg-rose-400/10 px-3 py-2 text-xs text-rose-200";
+                button.disabled = false;
+              }
+            });
+            row.append(identity, button);
+            list.append(row);
+          });
+        } catch (error) {
+          list.replaceChildren(makeText("p", "text-xs text-rose-200", error.message || "ব্যবহারকারীর তালিকা লোড করা যায়নি।"));
+        }
+      }
+
+      async function loadAdminMaintenanceLaws() {
+        if (!currentUser || currentUser.role !== "admin") return;
+        const list = byId("admin-maint-laws-list");
+        list.textContent = "লোড হচ্ছে…";
+        try {
+          const data = await apiRequest(`/admin/laws?user_id=${encodeURIComponent(currentUser.id)}`);
+          const laws = data.laws || [];
+          list.replaceChildren();
+          if (!laws.length) {
+            list.append(makeText("p", "rounded-xl border border-white/[.07] p-3 text-xs text-slate-500", "এখনো কোনো আইন PDF RAG-এ যুক্ত হয়নি।"));
+            return;
+          }
+          laws.forEach((law) => {
+            const row = document.createElement("div");
+            row.className = "flex items-center justify-between gap-2 rounded-xl border border-white/[.07] p-3";
+            const info = document.createElement("div");
+            info.className = "min-w-0";
+            info.append(makeText("p", "truncate text-xs font-semibold text-slate-200", law.filename));
+            info.append(makeText("p", "mt-1 text-[10px] text-slate-500", `${law.page_count || 0} পৃষ্ঠা · ${law.chunk_count || 0} chunk`));
+            const remove = makeText("button", "shrink-0 rounded-md border border-rose-400/20 px-2 py-1 text-[10px] text-rose-200 hover:bg-rose-400/10", "মুছুন");
+            remove.type = "button";
+            remove.addEventListener("click", async () => {
+              remove.disabled = true;
+              try {
+                await apiRequest(`/admin/laws/${encodeURIComponent(law.id)}?user_id=${encodeURIComponent(currentUser.id)}`, { method: "DELETE" });
+                await loadAdminMaintenanceLaws();
+              } catch (error) {
+                byId("admin-maint-message").textContent = error.message || "আইন PDF মুছে ফেলা যায়নি।";
+                byId("admin-maint-message").className = "mt-3 rounded-xl border border-rose-400/20 bg-rose-400/10 px-3 py-2 text-xs text-rose-200";
+                remove.disabled = false;
+              }
+            });
+            row.append(info, remove);
+            list.append(row);
+          });
+        } catch (error) {
+          list.replaceChildren(makeText("p", "text-xs text-rose-200", error.message || "আইন তালিকা লোড করা যায়নি।"));
+        }
+      }
+
+      function loadAdminMaintenanceData() {
+        loadAdminMaintenanceUsers();
+        loadAdminMaintenanceLaws();
+      }
+
+      async function uploadAdminMaintenanceLaw() {
+        if (!currentUser || currentUser.role !== "admin") return;
+        const file = byId("admin-maint-file").files?.[0];
+        const message = byId("admin-maint-message");
+        if (!file) {
+          message.textContent = "একটি আইন PDF নির্বাচন করুন।";
+          message.className = "mt-3 rounded-xl border border-amber-300/20 bg-amber-300/[.07] px-3 py-2 text-xs text-amber-100";
+          return;
+        }
+        const form = new FormData();
+        form.append("file", file);
+        form.append("domain", byId("admin-maint-domain").value);
+        form.append("user_id", String(currentUser.id));
+        byId("admin-maint-upload").disabled = true;
+        message.textContent = "PDF পড়া ও RAG-এ chunk যোগ করা হচ্ছে…";
+        message.className = "mt-3 rounded-xl border border-amber-300/20 bg-amber-300/[.07] px-3 py-2 text-xs text-amber-100";
+        try {
+          const result = await apiRequest("/admin/laws/upload", { method: "POST", body: form });
+          message.textContent = result.message || "আইন PDF RAG-এ যোগ হয়েছে।";
+          message.className = "mt-3 rounded-xl border border-emerald-400/20 bg-emerald-400/10 px-3 py-2 text-xs text-emerald-200";
+          byId("admin-maint-file").value = "";
+          await loadAdminMaintenanceLaws();
+        } catch (error) {
+          message.textContent = error.message || "আইন PDF যোগ করা যায়নি।";
+          message.className = "mt-3 rounded-xl border border-rose-400/20 bg-rose-400/10 px-3 py-2 text-xs text-rose-200";
+        } finally {
+          byId("admin-maint-upload").disabled = false;
+        }
+      }
+
+      async function uploadAdminLaw() {
+        const file = byId("admin-law-file").files?.[0];
+        const message = byId("admin-law-message");
+        if (!file) {
+          message.textContent = "একটি আইন PDF নির্বাচন করুন।";
+          message.classList.remove("hidden");
+          message.classList.add("text-amber-100");
+          return;
+        }
+        const button = byId("admin-law-upload");
+        button.disabled = true;
+        message.textContent = "PDF পড়া ও RAG সূচিতে যোগ করা হচ্ছে…";
+        message.classList.remove("hidden", "text-rose-200");
+        message.classList.add("text-amber-100");
+        const form = new FormData();
+        form.append("file", file);
+        form.append("domain", byId("admin-law-domain").value);
+        form.append("user_id", String(currentUser.id));
+        try {
+          const result = await apiRequest("/admin/laws/upload", { method: "POST", body: form });
+          message.textContent = result.message || "আইনটি RAG-এ যুক্ত হয়েছে।";
+          message.classList.remove("text-amber-100");
+          message.classList.add("text-emerald-200");
+          byId("admin-law-file").value = "";
+          await loadAdminLaws();
+        } catch (error) {
+          message.textContent = error.message || "আইন PDF যোগ করা যায়নি।";
+          message.classList.remove("text-amber-100");
+          message.classList.add("text-rose-200");
+        } finally {
+          button.disabled = false;
+        }
       }
 
       function resizeComposer() {
@@ -3020,6 +3357,11 @@
         }
       });
       byId("voice-button").addEventListener("click", startVoiceInput);
+      byId("admin-law-upload").addEventListener("click", uploadAdminLaw);
+      byId("admin-maint-upload").addEventListener("click", uploadAdminMaintenanceLaw);
+      byId("admin-maint-laws-refresh").addEventListener("click", loadAdminMaintenanceLaws);
+      byId("admin-maint-users-refresh").addEventListener("click", loadAdminMaintenanceUsers);
+      byId("admin-laws-refresh").addEventListener("click", loadAdminLaws);
       byId("new-chat").addEventListener("click", startNewChat);
       byId("conversation-search").addEventListener("input", renderConversationHistory);
       byId("sidebar-toggle").addEventListener("click", () => {
@@ -3038,7 +3380,15 @@
           showGlobalMessage(`থিম পছন্দ সংরক্ষণ করা যায়নি: ${error.message}`, true);
         }
       });
-      byId("settings-button").addEventListener("click", () => byId("theme-toggle").click());
+      byId("settings-button").addEventListener("click", () => {
+        byId("admin-user-panel").classList.toggle("hidden", currentUser?.role !== "admin");
+        if (currentUser?.role === "admin") loadAdminUsers();
+        if (!settingsModal.open) settingsModal.showModal();
+      });
+      byId("settings-close").addEventListener("click", () => settingsModal.close());
+      settingsModal.addEventListener("click", (event) => { if (event.target === settingsModal) settingsModal.close(); });
+      byId("settings-theme-toggle").addEventListener("click", () => byId("theme-toggle").click());
+      byId("admin-users-refresh").addEventListener("click", loadAdminUsers);
       byId("new-chat").setAttribute("title", "নতুন কথোপকথন");
       byId("refresh-bookmarks").addEventListener("click", loadBookmarks);
       byId("refresh-audit").addEventListener("click", loadAuditLogs);

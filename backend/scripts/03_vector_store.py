@@ -98,39 +98,8 @@ def _get_embedding_function():
     if _embedding_function is None:
         with _initialization_lock:
             if _embedding_function is None:
-                try:
-                    _embedding_function = (
-                        embedding_functions.SentenceTransformerEmbeddingFunction(
-                            model_name=EMBEDDING_MODEL_NAME
-                        )
-                    )
-                    _active_embedding_model_name = EMBEDDING_MODEL_NAME
-                except Exception as exc:
-                    print(
-                        f"[!] Could not load {EMBEDDING_MODEL_NAME}; "
-                        f"falling back to {FALLBACK_EMBEDDING_MODEL_NAME}: {exc}"
-                    )
-                    _embedding_function = (
-                        embedding_functions.SentenceTransformerEmbeddingFunction(
-                            model_name=FALLBACK_EMBEDDING_MODEL_NAME
-                        )
-                    )
-                    _active_embedding_model_name = FALLBACK_EMBEDDING_MODEL_NAME
+                _embedding_function = embedding_functions.DefaultEmbeddingFunction()
     return _embedding_function
-
-
-def _get_document_embedding_function():
-    global _document_embedding_function
-    if _document_embedding_function is None:
-        with _initialization_lock:
-            if _document_embedding_function is None:
-                _document_embedding_function = (
-                    embedding_functions.SentenceTransformerEmbeddingFunction(
-                        model_name=FALLBACK_EMBEDDING_MODEL_NAME
-                    )
-                )
-    return _document_embedding_function
-
 
 def get_vector_collection():
     """ChromaDB ক্লায়েন্ট এবং মাল্টিলিঙ্গুয়াল বাংলা এম্বেডিং ফাংশন ইনিশিয়ালাইজ করে।"""

@@ -35,9 +35,14 @@ def init_db():
             email TEXT UNIQUE NOT NULL,
             hashed_password TEXT NOT NULL,
             role TEXT DEFAULT 'citizen',
+            is_blocked INTEGER NOT NULL DEFAULT 0,
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         )
     """)
+    try:
+        cursor.execute("ALTER TABLE users ADD COLUMN is_blocked INTEGER NOT NULL DEFAULT 0")
+    except sqlite3.OperationalError:
+        pass
 
     # ২. কোয়েরি ও কনসালটেশন লগ টেবিল (অডিট হিস্ট্রি)
     cursor.execute("""
@@ -69,6 +74,11 @@ def init_db():
             UNIQUE (user_id, act_name, section_number)
         )
     """)
+    try:
+        cursor.execute("ALTER TABLE users ADD COLUMN is_blocked INTEGER NOT NULL DEFAULT 0")
+    except sqlite3.OperationalError:
+        pass
+
     cursor.execute("""
         CREATE UNIQUE INDEX IF NOT EXISTS idx_bookmarks_user_act_section
         ON bookmarks (user_id, act_name, section_number)
@@ -105,6 +115,21 @@ def init_db():
     cursor.execute("""
         CREATE INDEX IF NOT EXISTS idx_uploaded_sources_user_created
         ON uploaded_sources (user_id, created_at DESC, id DESC)
+    """)
+
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS uploaded_admin_laws (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            user_id INTEGER NOT NULL,
+            filename TEXT NOT NULL,
+            stored_filename TEXT NOT NULL,
+            domain TEXT NOT NULL,
+            page_count INTEGER NOT NULL,
+            chunk_count INTEGER NOT NULL,
+            chunk_ids TEXT NOT NULL,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+        )
     """)
 
     cursor.execute("""
