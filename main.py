@@ -22,6 +22,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field
 from pypdf import PdfReader
+from backend.pdf_ocr import dominant_domains
 from pypdf.errors import PdfReadError
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -70,6 +71,7 @@ from domain_guard import (
     DOMAIN_SEMANTIC_ANCHORS,
     MAX_COSINE_DISTANCE,
     OUT_OF_SCOPE_PDF_MESSAGE,
+    domains_in_text,
     inspect_domain_text,
     validate_pdf_domain,
 )
@@ -3152,6 +3154,7 @@ def _retrieve_pdf_case_statutes(
     *,
     evidence_passages: list[dict[str, object]],
     matched_topics: list[tuple[str, tuple[str, ...]]],
+    allowed_domains: set[str] | None = None,
 ) -> list[dict[str, Any]]:
     try:
         collection = get_vector_collection()
@@ -3182,6 +3185,10 @@ def _retrieve_pdf_case_statutes(
                 maximum = DOMAIN_MAX_SECTIONS.get(domain, (0, ""))[0]
                 if (
                     domain not in DOMAIN_LABELS
+                    or (
+                        allowed_domains is not None
+                        and domain not in allowed_domains
+                    )
                     or section_match is None
                     or int(section_match.group().translate(BENGALI_DIGITS))
                     not in range(1, maximum + 1)
@@ -3396,6 +3403,7 @@ def api_analyze_document_case(
     statutes = _retrieve_pdf_case_statutes(
         evidence_passages=evidence_passages,
         matched_topics=matched_document_topics,
+        allowed_domains=dominant_domains(document_context),
     )
     for statute in statutes:
         trigger = statute.get("pdf_trigger")
@@ -3424,7 +3432,7 @@ def api_analyze_document_case(
     analyses: dict[str, dict[str, Any]] = {}
     for domain, domain_statutes in statutes_by_domain.items():
         analysis = build_case_action_plan(
-            request.query,
+            f"{request.query}\n{document_context[:8000]}",
             domain_statutes,
             source_summary=source_summary,
         )
@@ -3460,6 +3468,18 @@ def api_analyze_document_case(
         )
         result: dict[str, object] = {
             **primary_plan,
+            **{
+                key: value
+                for key, value in analyses[primary_domain].items()
+                if key
+                in (
+                    "case_type_bn",
+                    "legal_search_subject_bn",
+                    "detected_domain_bn",
+                    "act_name",
+                    "disclaimer",
+                )
+            },
             "status": "success",
             "heading": (
                 "প্রযোজ্য আইনের ধারা"
