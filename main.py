@@ -25,6 +25,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field
 from pypdf import PdfReader
+from backend.pdf_ocr import dominant_domains, domain_score_map
 from pypdf.errors import PdfReadError
 
 try:
@@ -78,9 +79,12 @@ from domain_guard import (
     DOMAIN_SEMANTIC_ANCHORS,
     MAX_COSINE_DISTANCE,
     OUT_OF_SCOPE_PDF_MESSAGE,
+    domains_in_text,
     inspect_domain_text,
     validate_pdf_domain,
 )
+from query_normalizer import normalize_query
+from web_search import search_web
 
 logger = logging.getLogger(__name__)
 
@@ -101,11 +105,12 @@ Domain = Literal["labour_law", "consumer_rights", "cyber_law", "all"]
 
 DOMAIN_MAX_SECTIONS: dict[str, tuple[int, str]] = {
     "labour_law": (353, "বাংলাদেশ শ্রম আইন, ২০০৬"),
-    "consumer_rights": (82, "ভোক্তা-অধিকার সংরক্ষণ আইন, ২০০৯"),
+    "consumer_rights": (82, "ভোক্তা অধিকার সংরক্ষণ আইন, ২০০৯"),
     "cyber_law": (51, "সাইবার সুরক্ষা আইন, ২০২৬"),
     "all": (353, "সংশ্লিষ্ট আইনসমূহ"),
 }
 BENGALI_DIGITS = str.maketrans("০১২৩৪৫৬৭৮৯", "0123456789")
+SECTION_REFERENCE_PATTERN = re.compile(r"ধারা\s*([০-৯0-9]+[ক-হ]?)")
 OUT_OF_SCOPE_MESSAGE = (
     "দুঃখিত, আমাদের সংকলিত ৫০৮টি আইনি ধারার (বাংলাদেশ শ্রম আইন ২০০৬, "
     "ভোক্তা অধিকার সংরক্ষণ আইন ২০০৯ এবং সাইবার সুরক্ষা আইন ২০২৬) মধ্যে "
@@ -220,6 +225,12 @@ TOPIC_RELEVANCE_RULES = (
             "accessed my phone without permission",
             "unauthorized computer access",
             "unauthorized access to my computer",
+            "someone accessed my computer without permission",
+            "access to my computer without authorization",
+            "unauthorized computer entry",
+            "কম্পিউটারে প্রবেশ",
+            "অনুমতি ছাড়া কম্পিউটারে প্রবেশ",
+            "অনুমতি ছাড়া কম্পিউটারে প্রবেশ",
             "unauthorized access to my mobile phone",
             "viewed my files without permission",
             "database theft", "data theft", "hack", "hacking",
@@ -365,7 +376,7 @@ TOPIC_RELEVANCE_RULES = (
             "ডিজিটাল ফরেনসিক", "digital forensic", "forensic lab",
             "digital forensic laboratory", "role of a digital forensic lab",
         ),
-        ("বিশেষজ্ঞ মতামত গ্রহণ", "বিধি প্রণয়নের ক্ষমতা"),
+        ("ডিজিটাল ফরেনসিক ল্যাব", "মান নিয়ন্ত্রণ"),
     ),
     (
         "cyber_evidence",
@@ -393,6 +404,9 @@ TOPIC_RELEVANCE_RULES = (
             "ডিজিটাল প্রমাণ সংরক্ষণ", "digital evidence preservation",
             "preserve digital evidence", "preserving digital information",
             "preserve digital information", "preservation of digital information",
+            "preserving digital information during cyber investigation",
+            "preserve electronic information for investigation",
+            "ডিজিটাল তথ্য তদন্তের জন্য সংরক্ষণ",
         ),
         ("তথ্য সংরক্ষণ",),
     ),
@@ -448,6 +462,9 @@ TOPIC_RELEVANCE_RULES = (
             "মেনুতে এক দাম", "menu price mismatch",
             "overcharge", "different price for buyers",
             "more than the printed price", "above the printed price",
+            "more than mrp", "above mrp", "over the mrp",
+            "charged extra over mrp", "গায়ে লেখা দামের বেশি",
+            "প্যাকেটের গায়ে লেখা দামের বেশি",
             "charges more than the printed price",
             "higher than the printed price",
             "more than the listed price",
@@ -468,6 +485,9 @@ TOPIC_RELEVANCE_RULES = (
             "not display a price list",
             "price list is not displayed",
             "no price list displayed",
+            "price list display", "display price list",
+            "price list is missing from display",
+            "দোকানে মূল্য তালিকা প্রদর্শন",
         ),
         ("মূল্যের তালিকা প্রদর্শন না করিবার দণ্ড",),
     ),
@@ -541,7 +561,7 @@ TOPIC_RELEVANCE_RULES = (
             "deadline for filing a consumer complaint",
             "within how many days can i file a consumer complaint",
         ),
-        ("অভিযোগ",),
+        ("তামাদি",),
     ),
     (
         "consumer_food_safety",
@@ -631,7 +651,13 @@ TOPIC_RELEVANCE_RULES = (
     ),
     (
         "festival_holiday",
-        ("উৎসব ছুটি", "সরকারি ছুটির দিনে", "সরকারী ছুটির দিনে", "festival holiday"),
+        (
+            "উৎসব ছুটি", "সরকারি ছুটির দিনে", "সরকারী ছুটির দিনে",
+            "festival holiday", "festival holiday wages",
+            "wages during festival holidays", "paid festival holiday",
+            "festival leave pay", "উৎসবের ছুটির মজুরি",
+            "উৎসব ছুটিতে বেতন", "উৎসবের ছুটি", "ছুটির মজুরির নিয়ম",
+        ),
         ("উৎসব ছুটি", "ছুটি অথবা বন্ধের সময়ের মজুরী হিসাব"),
     ),
     (
@@ -667,6 +693,12 @@ TOPIC_RELEVANCE_RULES = (
             "factory machinery safety",
             "prevent fires in a factory",
             "factory buildings and machinery safety",
+            "আগুন লাগা ঠেকাতে", "আগুন লাগা প্রতিরোধ",
+            "who is responsible for factory building safety",
+            "employer responsible for machinery safety",
+            "responsibility for building and machinery safety",
+            "building or machinery safety responsibility",
+            "কারখানার ভবন ও যন্ত্রপাতির নিরাপত্তার দায়িত্ব",
         ),
         ("ভবন ও যন্ত্রপাতির নিরাপত্তা", "অগ্নিকান্ড সম্পর্কে সতর্কতা অবলম্বন"),
     ),
@@ -703,6 +735,10 @@ TOPIC_RELEVANCE_RULES = (
             "how to file a worker complaint",
             "worker follow to file a complaint",
             "worker to file a complaint",
+            "how does a worker raise a grievance",
+            "worker grievance procedure",
+            "employee complaint process",
+            "অভিযোগ জানানোর পদ্ধতি",
         ),
         ("অভিযোগ পদ্ধতি",),
     ),
@@ -868,7 +904,7 @@ TOPIC_RETRIEVAL_QUERIES = {
     "cyber_computer_damage": "কম্পিউটার সিস্টেম ও সাইবার স্পেসের ভৌত অবকাঠামোর ক্ষতিসাধন",
     "cyber_investigation": "সাইবার অপরাধ তদন্ত দল গঠন তদন্তকারী অফিসার",
     "cyber_search_seizure": "সাইবার আইনে তল্লাশি ও জব্দ",
-    "cyber_forensics": "ডিজিটাল ফরেনসিক ল্যাব প্রতিষ্ঠা মহাপরিচালক তত্ত্বাবধান বিধি প্রণয়নের ক্ষমতা",
+    "cyber_forensics": "ডিজিটাল ফরেনসিক ল্যাব এবং ডিজিটাল ফরেনসিক ল্যাবের মান নিয়ন্ত্রণ",
     "cyber_evidence": "তথ্য সংরক্ষণ ও সাক্ষ্যগত মুল্য",
     "cyber_extraterritorial": "সাইবার আইনের অতিরাষ্ট্রিক প্রয়োগ",
     "consumer_adulteration": "ভেজাল পণ্য ঔষধ বিক্রয়",
@@ -1150,6 +1186,48 @@ DOCUMENT_QUERY_TRANSLATIONS = {
     "প্রতারণা": "fraud scam",
     "হ্যাক": "hacking unauthorized access",
     "ক্ষতিপূরণ": "compensation damages",
+    "salary slip": "বেতন স্লিপ payroll statement",
+    "payslip": "বেতন স্লিপ payroll statement",
+    "gratuity": "গ্র্যাচুইটি final settlement",
+    "overtime": "অধিকাল অতিরিক্ত কাজের মজুরি",
+    "grievance": "অভিযোগ শ্রমিক অভিযোগ পদ্ধতি",
+    "complaint": "অভিযোগ grievance",
+    "invoice": "ইনভয়েস রসিদ bill",
+    "refund": "টাকা ফেরত refund",
+    "warranty": "ওয়ারেন্টি guarantee",
+    "receipt": "রসিদ invoice",
+    "mrp": "গায়ে লেখা দাম printed price",
+    "price list": "মূল্যের তালিকা displayed price",
+    "rotten": "পচা বাসি খাবার stale food",
+    "wrong item": "ভুল পণ্য wrong product",
+    "otp": "ওটিপি one-time password",
+    "transaction ID": "লেনদেন নম্বর transaction reference",
+    "transaction id": "লেনদেন নম্বর transaction reference",
+    "screenshot": "স্ক্রিনশট digital evidence",
+    "digital evidence": "ডিজিটাল প্রমাণ screenshot",
+    "fir": "এফআইআর police complaint",
+    "gd": "জিডি general diary police report",
+    "general diary": "জিডি police complaint",
+    "pin": "পিন password account security",
+    "nagad": "নগদ mobile financial service",
+    "bkash": "বিকাশ mobile financial service",
+    "blackmail": "ব্ল্যাকমেইল online threat",
+    "threatening": "হুমকি online harassment",
+    "unauthorized access": "অননুমোদিত প্রবেশ hacking",
+    "computer access": "কম্পিউটারে প্রবেশ computer system",
+    "digital information": "ডিজিটাল তথ্য data preservation",
+    "preservation": "তথ্য সংরক্ষণ evidence preservation",
+    "investigation": "তদন্ত cyber investigation",
+    "factory fire": "কারখানার অগ্নি নিরাপত্তা fire safety",
+    "machinery safety": "যন্ত্রপাতির নিরাপত্তা machinery protection",
+    "festival holiday": "উৎসব ছুটি festival wages",
+    "notice period": "নোটিশের সময়সীমা termination notice",
+    "pay cut": "বেতন কর্তন wage deduction",
+    "salary": "বেতন মজুরি wages",
+    "wages": "মজুরি salary payment",
+    "overcharge": "অতিরিক্ত দাম overpricing",
+    "printed price": "গায়ে লেখা দাম MRP",
+    "shopkeeper": "দোকানদার বিক্রেতা",
 }
 DOCUMENT_SUMMARY_MARKERS = (
     "কী তথ্য আছে",
@@ -1170,9 +1248,26 @@ DOCUMENT_SUMMARY_MARKERS = (
 
 
 def _matched_topic_rules(
-    query: str, domains: set[str] | None = None
+    query: str,
+    domains: set[str] | None = None,
+    *,
+    llm_query: str | None = None,
+    normalization: dict[str, str | None] | None = None,
 ) -> list[tuple[str, tuple[str, ...]]]:
-    normalized_query = re.sub(r"\s+", " ", query.casefold())
+    query_normalization = normalization or normalize_query(
+        query, llm_query=llm_query
+    )
+    normalized_query = re.sub(
+        r"\s+",
+        " ",
+        " ".join(
+            (
+                query,
+                str(query_normalization.get("text_bn") or ""),
+                str(query_normalization.get("text_en") or ""),
+            )
+        ).casefold(),
+    )
     matched_rules = [
         (name, statute_markers)
         for name, query_markers, statute_markers in TOPIC_RELEVANCE_RULES
@@ -1211,7 +1306,16 @@ def _matched_topic_rules(
         matched_rules = [
             (
                 name,
-                ("তদন্ত, ইত্যাদি",) if name == "cyber_investigation" else markers,
+                (
+                    (
+                        "তদন্ত, ইত্যাদি",
+                        "তদন্তের সময়সীমা",
+                        "তদন্তের সময়সীমা",
+                        "তদন্তকারী অফিসারের ক্ষমতা",
+                    )
+                    if name == "cyber_investigation"
+                    else markers
+                ),
             )
             for name, markers in matched_rules
         ]
@@ -1335,12 +1439,13 @@ class BookmarkRequest(BaseModel):
 
 
 def get_vector_collection():
-    """Load the statute collection only when a search request needs it."""
+    """Load and verify the statute index on first use, repairing it if needed."""
     global _vector_collection
     if _vector_collection is None:
         with _vector_collection_lock:
             if _vector_collection is None:
-                _vector_collection = _get_vector_store_module().get_vector_collection()
+                vector_store = _get_vector_store_module()
+                _vector_collection = vector_store.ensure_vector_store()
     return _vector_collection
 
 
@@ -1373,6 +1478,11 @@ def get_document_collection():
                     _get_vector_store_module().get_document_collection()
                 )
     return _document_collection
+
+
+def _include_web_search(result: dict[str, object], query: str) -> dict[str, object]:
+    result["web_search"] = search_web(query)
+    return result
 
 
 def _result_message(result: object, default: str) -> str:
@@ -1517,18 +1627,22 @@ def _title_relevance(query: str, section_title: object) -> int:
     return len(_search_terms(query) & _search_terms(str(section_title or "")))
 
 
+def _normalize_section_number(value: object) -> str | None:
+    match = re.match(r"\s*([০-৯0-9]+[ক-হ]?)", str(value or ""))
+    if match is None:
+        return None
+    return match.group(1).translate(BENGALI_DIGITS).casefold()
+
+
 def _requests_action_plan(query: str) -> bool:
     normalized = re.sub(r"\s+", " ", query.casefold())
     return any(marker in normalized for marker in ACTION_INTENT_MARKERS)
 
 
 def _section_scope_matches(statute: dict[str, Any], query: str) -> bool:
-    section_match = re.match(
-        r"[০-৯0-9]+", str(statute.get("section_number") or "")
-    )
-    if section_match is None:
+    section_number = _normalize_section_number(statute.get("section_number"))
+    if section_number is None:
         return False
-    section_number = section_match.group().translate(BENGALI_DIGITS)
     requirements = SECTION_SCOPE_REQUIREMENTS.get(
         (str(statute.get("domain") or ""), section_number)
     )
@@ -1539,22 +1653,28 @@ def _section_scope_matches(statute: dict[str, Any], query: str) -> bool:
 
 
 def _select_relevant_statutes(
-    query: str, statutes: list[dict[str, Any]]
+    query: str,
+    statutes: list[dict[str, Any]],
+    normalization: dict[str, str | None] | None = None,
 ) -> list[dict[str, Any]]:
     candidate_domains = {
         str(statute.get("domain") or "")
         for statute in statutes
         if statute.get("domain")
     }
-    matched_rules = _matched_topic_rules(query, candidate_domains or None)
-    explicit_section = re.search(r"ধারা\s*([০-৯0-9]+)", query)
+    matched_rules = _matched_topic_rules(
+        query,
+        candidate_domains or None,
+        normalization=normalization,
+    )
+    explicit_section = SECTION_REFERENCE_PATTERN.search(query)
     if explicit_section:
-        requested_number = int(explicit_section.group(1).translate(BENGALI_DIGITS))
+        requested_number = _normalize_section_number(explicit_section.group(1))
         exact = [
             statute
             for statute in statutes
-            if (match := re.match(r"[০-৯0-9]+", str(statute.get("section_number") or "")))
-            and int(match.group().translate(BENGALI_DIGITS)) == requested_number
+            if _normalize_section_number(statute.get("section_number"))
+            == requested_number
         ]
         if exact:
             for _, markers in matched_rules:
@@ -1602,12 +1722,11 @@ def _select_relevant_statutes(
         if _requests_action_plan(query):
             matched_topic_names = {name for name, _ in matched_rules}
             for statute in statutes:
-                section_match = re.match(
-                    r"[০-৯0-9]+", str(statute.get("section_number") or "")
+                section_number = _normalize_section_number(
+                    statute.get("section_number")
                 )
-                if section_match is None:
+                if section_number is None:
                     continue
-                section_number = section_match.group().translate(BENGALI_DIGITS)
                 required_topics = ACTION_PROCEDURE_SECTIONS.get(
                     (str(statute.get("domain") or ""), section_number), set()
                 )
@@ -1689,24 +1808,13 @@ def _needs_verification(
     }
 
 
-def _section_out_of_range(query: str, domain: str) -> tuple[str, int, str] | None:
-    match = re.search(r"ধারা\s*([০-৯0-9]+)", query)
-    if match is None:
-        return None
-    raw_number = match.group(1)
-    section_number = int(raw_number.translate(BENGALI_DIGITS))
-    maximum, domain_name = DOMAIN_MAX_SECTIONS[domain]
-    if section_number < 1 or section_number > maximum:
-        return raw_number, maximum, domain_name
-    return None
-
-
 def _run_search(
     request: SearchRequest,
     context_text: str = "",
     log_success: bool = True,
     conversational_intents: bool = True,
     use_context_for_retrieval: bool = False,
+    normalization: dict[str, str | None] | None = None,
 ) -> dict[str, object]:
     query = request.query.strip()
     requested_domain = request.domain
@@ -1718,16 +1826,26 @@ def _run_search(
     if conversational_intents and _is_chat_intent(query):
         return {"status": "chat", "message": CHAT_REPLY, "results": []}
 
-    has_section_reference = re.search(r"ধারা\s*[০-৯0-9]+", query) is not None
+    query_normalization = normalization or normalize_query(query)
+    expanded_query = " ".join(
+        part
+        for part in (
+            query,
+            str(query_normalization.get("text_bn") or ""),
+            str(query_normalization.get("text_en") or ""),
+        )
+        if part
+    )
+    has_section_reference = SECTION_REFERENCE_PATTERN.search(query) is not None
     preferred_domain = request.domain if request.domain != "all" else None
     query_decision = inspect_domain_text(
-        query,
+        expanded_query,
         preferred_domain=preferred_domain,
         allow_section_reference=has_section_reference,
     )
     if query_decision.reason == "selected_domain_mismatch":
         detected_domain = inspect_domain_text(
-            query,
+            expanded_query,
             allow_section_reference=has_section_reference,
         )
         if (
@@ -1741,18 +1859,35 @@ def _run_search(
             )
             preferred_domain = request.domain
             query_decision = inspect_domain_text(
-                query,
+                expanded_query,
                 preferred_domain=preferred_domain,
                 allow_section_reference=has_section_reference,
             )
+    if (
+        query_decision.reason == "no_supported_domain_signal"
+        and not query_decision.blocked_topics
+        and query_normalization.get("domain_hint") in DOMAIN_SEMANTIC_ANCHORS
+    ):
+        hinted_domain = str(query_normalization["domain_hint"])
+        if preferred_domain is None or preferred_domain == hinted_domain:
+            query_decision = inspect_domain_text(
+                DOMAIN_SEMANTIC_ANCHORS[hinted_domain][0],
+                preferred_domain=hinted_domain,
+                allow_section_reference=has_section_reference,
+            )
 
-    rejected = _section_out_of_range(query, request.domain)
-    if rejected is not None:
-        return _out_of_scope(request, query)
-
+    selected_domain_semantic_fallback = bool(
+        preferred_domain
+        and query_decision.reason == "no_supported_domain_signal"
+        and not query_decision.blocked_topics
+    )
     selected_topic_match = bool(
         preferred_domain
-        and _matched_topic_rules(query, {preferred_domain})
+        and _matched_topic_rules(
+            expanded_query,
+            {preferred_domain},
+            normalization=query_normalization,
+        )
         and not query_decision.blocked_topics
     )
     if query_decision.reason not in {"supported_domain", "explicit_section_reference"}:
@@ -1763,14 +1898,38 @@ def _run_search(
         ) and not (
             selected_topic_match
             and query_decision.reason == "no_supported_domain_signal"
-        ):
+        ) and not selected_domain_semantic_fallback:
             return _out_of_scope(request, query)
 
-    scope_text = " ".join(part for part in (query, context_text) if part).strip()
+    scope_text = " ".join(
+        part for part in (expanded_query, context_text) if part
+    ).strip()
     scope_decision = query_decision
     if query_decision.reason == "no_supported_domain_signal" and context_text:
         scope_decision = inspect_domain_text(
             scope_text,
+            preferred_domain=preferred_domain,
+            allow_section_reference=has_section_reference,
+        )
+    if (
+        scope_decision.reason == "no_supported_domain_signal"
+        and not scope_decision.blocked_topics
+        and query_normalization.get("domain_hint") in DOMAIN_SEMANTIC_ANCHORS
+    ):
+        hinted_domain = str(query_normalization["domain_hint"])
+        if preferred_domain is None or preferred_domain == hinted_domain:
+            scope_decision = inspect_domain_text(
+                DOMAIN_SEMANTIC_ANCHORS[hinted_domain][0],
+                preferred_domain=hinted_domain,
+                allow_section_reference=has_section_reference,
+            )
+    if (
+        selected_domain_semantic_fallback
+        and scope_decision.reason == "no_supported_domain_signal"
+        and not scope_decision.blocked_topics
+    ):
+        scope_decision = inspect_domain_text(
+            DOMAIN_SEMANTIC_ANCHORS[preferred_domain][0],
             preferred_domain=preferred_domain,
             allow_section_reference=has_section_reference,
         )
@@ -1788,13 +1947,17 @@ def _run_search(
     if not search_domains:
         return _out_of_scope(request, query)
 
-    retrieval_query = query
-    relevance_query = query
+    retrieval_query = expanded_query
+    relevance_query = expanded_query
     if context_text and use_context_for_retrieval:
-        relevance_query = f"{query}\n{context_text}"[:3000]
+        relevance_query = f"{expanded_query}\n{context_text}"[:3000]
         topic_queries = [
             TOPIC_RETRIEVAL_QUERIES[name]
-            for name, _ in _matched_topic_rules(relevance_query, search_domains)
+            for name, _ in _matched_topic_rules(
+                relevance_query,
+                search_domains,
+                normalization=query_normalization,
+            )
             if name in TOPIC_RETRIEVAL_QUERIES
         ]
         retrieval_query = " ".join(dict.fromkeys(topic_queries)) or relevance_query
@@ -1815,21 +1978,29 @@ def _run_search(
     ):
         selected_domain = request.domain
         retrieval_query = (
-            DOMAIN_SEMANTIC_ANCHORS[selected_domain][0]
-            if selected_domain in DOMAIN_SEMANTIC_ANCHORS
-            else query
+            expanded_query
+            if selected_domain_semantic_fallback
+            else (
+                DOMAIN_SEMANTIC_ANCHORS[selected_domain][0]
+                if selected_domain in DOMAIN_SEMANTIC_ANCHORS
+                else expanded_query
+            )
         )
     else:
         topic_queries = [
             TOPIC_RETRIEVAL_QUERIES[name]
-            for name, _ in _matched_topic_rules(query, search_domains)
+            for name, _ in _matched_topic_rules(
+                relevance_query,
+                search_domains,
+                normalization=query_normalization,
+            )
             if name in TOPIC_RETRIEVAL_QUERIES
         ]
         if topic_queries:
             retrieval_query = " ".join(dict.fromkeys(topic_queries))
 
     query_kwargs: dict[str, object] = {
-        "query_texts": [retrieval_query[:3000]],
+        "query_texts": [f"query: {retrieval_query[:2992]}"],
         "include": ["documents", "metadatas", "distances"],
     }
     if len(search_domains) == 1:
@@ -1855,24 +2026,34 @@ def _run_search(
     metadatas = metadatas_by_query[0] if metadatas_by_query else []
     distances = distances_by_query[0] if distances_by_query else []
     if not documents:
-        if scope_decision.allowed or selected_topic_match:
+        if (
+            scope_decision.allowed
+            or selected_topic_match
+            or selected_domain_semantic_fallback
+        ):
             return _needs_verification(request, query)
         return _out_of_scope(request, query)
 
     # Exact title matching below is stronger than the cross-lingual distance cutoff.
-    topic_match = bool(_matched_topic_rules(relevance_query, search_domains))
+    topic_match = bool(
+        _matched_topic_rules(
+            relevance_query,
+            search_domains,
+            normalization=query_normalization,
+        )
+    )
     ranked_results: list[tuple[int, float, dict[str, object]]] = []
     for index, document in enumerate(documents):
+        document = str(document).removeprefix("passage: ")
         metadata = metadatas[index] if index < len(metadatas) else {}
         distance = distances[index] if index < len(distances) else 2.0
         metadata = metadata or {}
         domain = str(metadata.get("domain") or "")
         section_number = str(metadata.get("section_number") or "")
-        section_match = re.match(r"[০-৯0-9]+", section_number)
-        if section_match is None:
+        normalized_section_number = _normalize_section_number(section_number)
+        if normalized_section_number is None:
             continue
-        numeric_section = int(section_match.group().translate(BENGALI_DIGITS))
-        maximum = DOMAIN_MAX_SECTIONS.get(domain, (0, ""))[0]
+        numeric_section = int(re.match(r"[0-9]+", normalized_section_number).group())
         if (
             (
                 float(distance) > MAX_COSINE_DISTANCE
@@ -1881,7 +2062,6 @@ def _run_search(
             or domain not in DOMAIN_LABELS
             or domain not in search_domains
             or numeric_section < 1
-            or numeric_section > maximum
             or not document
         ):
             continue
@@ -1908,13 +2088,29 @@ def _run_search(
         )
 
     if not ranked_results:
-        if scope_decision.allowed or selected_topic_match:
+        if (
+            scope_decision.allowed
+            or selected_topic_match
+            or selected_domain_semantic_fallback
+        ):
             return _needs_verification(request, query)
         return _out_of_scope(request, query)
 
-    ranked_results.sort(key=lambda candidate: (-candidate[0], candidate[1]))
+    ranked_results.sort(
+        key=(
+            (lambda candidate: (-candidate[0], candidate[1]))
+            if topic_match
+            else (lambda candidate: (candidate[1], -candidate[0]))
+        )
+    )
     candidates = [candidate[2] for candidate in ranked_results]
-    relevant_results = _select_relevant_statutes(relevance_query, candidates)
+    relevant_results = (
+        _select_relevant_statutes(
+            relevance_query, candidates, normalization=query_normalization
+        )
+        if topic_match
+        else candidates
+    )
     if not relevant_results:
         return _needs_verification(request, query)
     if (
@@ -2234,7 +2430,7 @@ def api_search(request: SearchRequest) -> dict[str, object]:
             )
     elif _requests_action_plan(request.query):
         result.update(build_case_action_plan(request.query, results))
-    return result
+    return _include_web_search(result, request.query)
 
 
 @app.post("/api/admin/laws/upload")
@@ -2728,7 +2924,7 @@ def _retrieve_document_pages(
         collection = get_document_collection()
         collection_size = collection.count()
         if collection_size == 0:
-            return ""
+            return []
         retrieved = collection.get(
             where=where,
             limit=min(collection_size, MAX_DOCUMENT_ANALYSIS_CHUNKS + 1),
@@ -2766,7 +2962,9 @@ def _retrieve_document_pages(
             str(metadata.get("document_id") or ""),
             int(metadata.get("page_number") or 1),
         )
-        page_chunks.setdefault(page_key, []).append((metadata, str(text or "")))
+        page_chunks.setdefault(page_key, []).append(
+            (metadata, str(text or "").removeprefix("passage: "))
+        )
 
     pages: list[dict[str, object]] = []
     for (document_id, page_number), items in page_chunks.items():
@@ -2795,7 +2993,9 @@ def _document_topic_citations(
     for page in pages:
         text = str(page.get("text") or "")
         matched_names = {
-            name for name, _ in _matched_topic_rules(text) if name in topic_names
+            name
+            for name, _ in _matched_topic_rules(text, llm_query="")
+            if name in topic_names
         }
         if not matched_names:
             continue
@@ -2882,9 +3082,10 @@ def _retrieve_document_citations(
         found_metadatas,
         found_distances,
     ):
+        text = str(text or "").removeprefix("passage: ")
         metadata = metadata or {}
         similarity = 1.0 - float(distance) if distance is not None else None
-        overlap_terms = query_terms & _document_query_terms(str(text or ""))
+        overlap_terms = query_terms & _document_query_terms(text)
         if (
             not summary_request
             and similarity is not None
@@ -2911,7 +3112,7 @@ def _retrieve_document_citations(
                 "filename": str(metadata.get("filename") or "আপলোডকৃত PDF"),
                 "page_number": page_number,
                 "section_title": str(metadata.get("section_title") or ""),
-                "excerpt": str(text or "")[:1200],
+                "excerpt": text[:1200],
                 "similarity": (
                     round(max(0.0, min(1.0, similarity)), 3)
                     if similarity is not None
@@ -2943,7 +3144,7 @@ def api_ask_document(
         history=request.history,
     )
     if not citations:
-        return {
+        result = {
             "status": "needs_verification",
             "message": (
                 "আপলোডকৃত PDF-এ এই প্রশ্নের উত্তর খুঁজে পাওয়া যায়নি। PDF-এর "
@@ -2951,8 +3152,9 @@ def api_ask_document(
             ),
             "document_citations": [],
         }
+        return _include_web_search(result, request.query)
 
-    return {
+    result = {
         "status": "success",
         "message": (
             "আপলোডকৃত PDF-এ প্রশ্নটির সঙ্গে সম্পর্কিত অংশ পাওয়া গেছে। নিচের "
@@ -2960,6 +3162,404 @@ def api_ask_document(
         ),
         "document_citations": citations,
     }
+    return _include_web_search(result, request.query)
+
+
+def _pdf_case_evidence_passages(
+    pages: list[dict[str, object]],
+    query: str,
+    normalization: dict[str, str | None],
+) -> list[dict[str, object]]:
+    query_text = " ".join(
+        part
+        for part in (
+            query,
+            str(normalization.get("text_bn") or ""),
+            str(normalization.get("text_en") or ""),
+        )
+        if part
+    )
+    query_terms = _document_query_terms(query_text)
+    passages: list[dict[str, object]] = []
+    passage_order = 0
+    for page in pages:
+        page_text = str(page.get("text") or "")
+        useful_lines = []
+        for line in page_text.splitlines():
+            clean_line = re.sub(r"\s+", " ", line).strip()
+            if (
+                len(clean_line) < 8
+                or re.fullmatch(r"[\W\d_]+", clean_line)
+                or re.fullmatch(
+                    r"(?i)(page\s+\d+|confidential|continued|draft)",
+                    clean_line,
+                )
+            ):
+                continue
+            useful_lines.append(clean_line)
+        if not useful_lines and page_text.strip():
+            useful_lines.append(page_text.strip())
+        words = " ".join(useful_lines).split()
+        current_words: list[str] = []
+        current_length = 0
+        chunks: list[str] = []
+        for word in words:
+            added_length = len(word) + (1 if current_words else 0)
+            if current_words and current_length + added_length > 400:
+                chunks.append(" ".join(current_words))
+                current_words = []
+                current_length = 0
+            current_words.append(word)
+            current_length += len(word) + (1 if len(current_words) > 1 else 0)
+        if current_words:
+            chunks.append(" ".join(current_words))
+        for chunk in chunks:
+            expanded = normalize_query(chunk, llm_query="")
+            expanded_text = " ".join(
+                part
+                for part in (
+                    chunk,
+                    str(expanded.get("text_bn") or ""),
+                    str(expanded.get("text_en") or ""),
+                )
+                if part
+            )
+            passages.append(
+                {
+                    "document_id": str(page.get("document_id") or ""),
+                    "filename": str(page.get("filename") or "আপলোডকৃত PDF"),
+                    "page_number": int(page.get("page_number") or 1),
+                    "text": chunk,
+                    "expanded_text": expanded_text,
+                    "order": passage_order,
+                    "relevance": len(
+                        query_terms & _document_query_terms(expanded_text)
+                    ),
+                }
+            )
+            passage_order += 1
+
+    if not passages:
+        return []
+    first_page = min(int(passage["page_number"]) for passage in passages)
+    opening = next(
+        passage
+        for passage in passages
+        if int(passage["page_number"]) == first_page
+    )
+    ranked = sorted(
+        (passage for passage in passages if passage is not opening),
+        key=lambda passage: (
+            -int(passage["relevance"]),
+            int(passage["order"]),
+        ),
+    )
+    selected = [opening, *ranked[:5]]
+    query_bn = str(normalization.get("text_bn") or "")
+    query_en = str(normalization.get("text_en") or "")
+    evidence_queries: list[dict[str, object]] = []
+    for passage in selected:
+        passage_text = str(passage["text"])
+        expanded_text = str(passage["expanded_text"])
+        evidence_queries.append(
+            {
+                **passage,
+                "evidence_query": "\n".join(
+                    part
+                    for part in (
+                        query,
+                        query_bn,
+                        query_en,
+                        passage_text,
+                        expanded_text,
+                    )
+                    if part
+                )[:2992],
+            }
+        )
+    target_count = min(6, max(3, len(evidence_queries)))
+    variant_prefixes = (
+        "Document evidence relevant to the question:",
+        "Find statute provisions related to these documented facts:",
+    )
+    variant_index = 0
+    while len(evidence_queries) < target_count:
+        passage = selected[variant_index % len(selected)]
+        prefix = variant_prefixes[variant_index % len(variant_prefixes)]
+        passage_text = str(passage["text"])
+        expanded_text = str(passage["expanded_text"])
+        evidence_queries.append(
+            {
+                **passage,
+                "evidence_query": "\n".join(
+                    part
+                    for part in (
+                        prefix,
+                        passage_text,
+                        expanded_text,
+                        query,
+                        query_bn,
+                        query_en,
+                    )
+                    if part
+                )[:2992],
+            }
+        )
+        variant_index += 1
+    return evidence_queries
+
+
+def _pdf_case_language(query: str) -> str:
+    if re.search(r"[\u0980-\u09FF]", query):
+        return "bn"
+    if re.search(
+        r"\b(?:ami|amar|amake|amra|ki|kivabe|kibhabe|koto|korbo|hobe|dibe|"
+        r"dise|nai|ache|ase|hoise|hocche|keno|kothay|dokan|beton|chakri|"
+        r"mas|bokeya|chhatai|dokandar|bhejal|mojuri|ovijog)\b",
+        query.casefold(),
+    ):
+        return "bn"
+    return "en"
+
+
+def _pdf_case_action_plan(
+    plan: dict[str, Any],
+    domain: str,
+    language: str,
+    statutes: list[dict[str, Any]],
+) -> dict[str, Any]:
+    if language == "bn":
+        return plan
+    references = [
+        f"{statute.get('act_name') or statute.get('domain_bn')}, section "
+        f"{statute.get('section_number')}"
+        for statute in statutes
+    ]
+    documents = {
+        "labour_law": (
+            "Employment contract or appointment letter, payslips, attendance and "
+            "working-hour records, and related messages."
+        ),
+        "consumer_rights": (
+            "Receipt or order invoice, payment record, product/package images, "
+            "and communications with the seller."
+        ),
+        "cyber_law": (
+            "Timestamped screenshots, original URLs or account IDs, transaction "
+            "records, security alerts, and platform complaints."
+        ),
+    }.get(domain, "Preserve the original document and all related records.")
+    checklist = {
+        "labour_law": [
+            "Preserve employment, pay, attendance, and communication records.",
+            "Compare the dates, hours, and payments in the PDF with the cited provisions.",
+            "Verify the applicable complaint process and authority against the full law.",
+            "Check relevant deadlines and remedies promptly with a qualified adviser.",
+        ],
+        "consumer_rights": [
+            "Preserve the receipt, product or order details, payment record, and seller communications.",
+            "Compare the price, product, or delivery facts in the PDF with the cited provisions.",
+            "Verify the applicable consumer complaint process against the full law.",
+            "Check available remedies and deadlines promptly with a qualified adviser.",
+        ],
+        "cyber_law": [
+            "Preserve original messages, URLs, timestamps, account alerts, and transaction records.",
+            "Keep digital evidence unchanged and compare the documented events with the cited provisions.",
+            "Verify the applicable reporting and investigation process against the full law.",
+            "Secure affected accounts and promptly confirm deadlines and next steps with a qualified adviser.",
+        ],
+    }.get(domain, [
+        "Preserve the original document and related evidence.",
+        "Compare the documented facts with the cited provisions.",
+        "Verify the applicable process against the full law.",
+        "Confirm deadlines and next steps with a qualified adviser.",
+    ])
+    refs = references[:5]
+    return {
+        **plan,
+        "required_documents": [documents],
+        "step_by_step_plan": [
+            {
+                "step_number": index,
+                "title": f"Step {index}",
+                "description": description,
+                "statute_ref": refs if index in {2, 3} else [],
+            }
+            for index, description in enumerate(checklist, start=1)
+        ],
+    }
+
+
+def _retrieve_pdf_case_statutes(
+    *,
+    evidence_passages: list[dict[str, object]],
+    matched_topics: list[tuple[str, tuple[str, ...]]],
+    allowed_domains: set[str] | None = None,
+    domain_scores: dict[str, int] | None = None,
+) -> list[dict[str, Any]]:
+    try:
+        collection = get_vector_collection()
+        collection_size = collection.count()
+        if collection_size == 0:
+            return []
+        candidates: dict[tuple[str, str], dict[str, Any]] = {}
+
+        def add_results(
+            raw_results: dict[str, Any],
+            *,
+            evidence_index: int | None = None,
+            topic_markers: tuple[str, ...] = (),
+        ) -> None:
+            documents_by_query = raw_results.get("documents") or []
+            metadatas_by_query = raw_results.get("metadatas") or []
+            distances_by_query = raw_results.get("distances") or []
+            documents = documents_by_query[0] if documents_by_query else []
+            metadatas = metadatas_by_query[0] if metadatas_by_query else []
+            distances = distances_by_query[0] if distances_by_query else []
+            for document, metadata, distance in zip(
+                documents, metadatas, distances
+            ):
+                metadata = metadata or {}
+                domain = str(metadata.get("domain") or "")
+                section_number = str(metadata.get("section_number") or "")
+                section_match = re.match(r"[০-৯0-9]+", section_number)
+                maximum = DOMAIN_MAX_SECTIONS.get(domain, (0, ""))[0]
+                if (
+                    domain not in DOMAIN_LABELS
+                    or (
+                        allowed_domains is not None
+                        and domain not in allowed_domains
+                    )
+                    or section_match is None
+                    or int(section_match.group().translate(BENGALI_DIGITS))
+                    not in range(1, maximum + 1)
+                ):
+                    continue
+                title = str(metadata.get("section_title") or "")
+                if topic_markers and not any(
+                    marker.casefold() in title.casefold()
+                    for marker in topic_markers
+                ):
+                    continue
+                try:
+                    similarity = max(0.0, min(1.0, 1.0 - float(distance)))
+                except (TypeError, ValueError):
+                    continue
+                key = (domain, section_number)
+                entry = candidates.setdefault(
+                    key,
+                    {
+                        "domain": domain,
+                        "domain_bn": str(metadata.get("domain_bn") or ""),
+                        "act_name": str(metadata.get("act_name") or ""),
+                        "chapter": str(metadata.get("chapter") or ""),
+                        "section_number": section_number,
+                        "section_title": title,
+                        "legal_status": _normalized_legal_status(
+                            metadata.get("legal_status")
+                        ),
+                        "source_legal_status": metadata.get("legal_status", ""),
+                        "amendment_provenance": metadata.get(
+                            "amendment_provenance", ""
+                        ),
+                        "content": str(document or "").removeprefix("passage: "),
+                        "max_similarity": 0.0,
+                        "evidence_hits": set(),
+                        "trigger": None,
+                    },
+                )
+                if evidence_index is not None:
+                    entry["max_similarity"] = max(
+                        entry["max_similarity"],
+                        similarity,
+                    )
+                if evidence_index is not None and similarity >= MIN_DOCUMENT_SIMILARITY:
+                    entry["evidence_hits"].add(evidence_index)
+                    trigger = evidence_passages[evidence_index]
+                    current_trigger = entry.get("trigger")
+                    if (
+                        current_trigger is None
+                        or similarity > current_trigger["similarity"]
+                    ):
+                        entry["trigger"] = {
+                            "similarity": similarity,
+                            "passage": trigger,
+                        }
+
+        for evidence_index, passage in enumerate(evidence_passages):
+            raw_results = collection.query(
+                query_texts=[f"query: {str(passage['evidence_query'])}"],
+                n_results=collection_size,
+                include=["documents", "metadatas", "distances"],
+            )
+            add_results(raw_results, evidence_index=evidence_index)
+
+        for topic_name, statute_markers in matched_topics[:6]:
+            topic_query = TOPIC_RETRIEVAL_QUERIES.get(topic_name)
+            if not topic_query:
+                continue
+            raw_results = collection.query(
+                query_texts=[f"query: {topic_query[:2992]}"],
+                n_results=collection_size,
+                include=["documents", "metadatas", "distances"],
+            )
+            add_results(raw_results, topic_markers=statute_markers)
+
+        ranked: list[dict[str, Any]] = []
+        for entry in candidates.values():
+            score = entry["max_similarity"] + 0.1 * len(entry["evidence_hits"])
+            if score < MIN_DOCUMENT_SIMILARITY:
+                continue
+            trigger = entry.get("trigger")
+            if trigger is None:
+                continue
+            passage = trigger["passage"]
+            entry["score"] = round(score, 4)
+            entry["confidence"] = _confidence(1.0 - trigger["similarity"])
+            entry["content"] = entry["content"][:800]
+            entry["pdf_trigger"] = {
+                "document_id": str(passage.get("document_id") or ""),
+                "filename": str(passage.get("filename") or "আপলোডকৃত PDF"),
+                "page_number": int(passage.get("page_number") or 1),
+                "citation": f"Page {passage.get('page_number')}",
+                "excerpt": str(passage.get("text") or "")[:600],
+            }
+            ranked.append(entry)
+        boilerplate = ("রহিতকরণ", "হেফাজত", "সংজ্ঞা", "অনুদিত", "প্রবর্তন", "সংক্ষিপ্ত শিরোনাম")
+        for entry in ranked:
+            if any(word in entry["section_title"] for word in boilerplate):
+                entry["score"] = round(entry["score"] - 0.15, 4)
+        lead_domain = ""
+        present = {entry["domain"] for entry in ranked}
+        if present:
+            totals = {
+                d: sum(e["score"] for e in ranked if e["domain"] == d)
+                for d in present
+            }
+            lead_domain = max(
+                present,
+                key=lambda d: ((domain_scores or {}).get(d, 0), totals[d]),
+            )
+        ranked.sort(
+            key=lambda entry: (
+                entry["domain"] != lead_domain,
+                -entry["score"],
+                entry["domain"],
+                entry["section_number"],
+            )
+        )
+        selected = ranked[:5]
+        for entry in selected:
+            entry.pop("max_similarity", None)
+            entry.pop("evidence_hits", None)
+            entry.pop("trigger", None)
+        return selected
+    except Exception as exc:
+        logger.exception("PDF statute retrieval failed")
+        raise HTTPException(
+            status_code=503,
+            detail="সূচিবদ্ধ আইন থেকে প্রাসঙ্গিক ধারা খোঁজা যাচ্ছে না। পরে আবার চেষ্টা করুন।",
+        ) from exc
 
 
 @app.post("/api/documents/analyze-case")
@@ -2977,128 +3577,219 @@ def api_analyze_document_case(
         conversation_id=request.conversation_id,
         document_ids=request.document_ids,
     )
+    document_pages = [
+        page for page in document_pages if str(page.get("text") or "").strip()
+    ]
+    language = _pdf_case_language(request.query)
+    if not document_pages:
+        message = (
+            "আপলোডকৃত PDF-এর লেখা পড়া যায়নি (স্ক্যান/OCR বা খালি পৃষ্ঠা হতে পারে); "
+            "তাই কোনো আইনের ধারা অনুমান করা হয়নি।"
+            if language == "bn"
+            else "Could not read text from the uploaded PDF (it may be scanned or empty); "
+            "no statute sections were inferred."
+        )
+        return {
+            "status": "needs_verification",
+            "heading": (
+                "PDF-এর লেখা পাওয়া যায়নি"
+                if language == "bn"
+                else "PDF text unavailable"
+            ),
+            "message": message,
+            "results": [],
+            "source_summary": [],
+            "statute_citations": [],
+            "applicable_statutes_by_domain": {},
+            "step_by_step_plan": [],
+            "required_documents": [],
+        }
     document_context = "\n\n".join(
         str(page.get("text") or "") for page in document_pages
     )
+    query_normalization = normalize_query(
+        request.query,
+        llm_query=request.query,
+    )
+    document_normalization = normalize_query(
+        f"{request.query}\n{document_context}",
+        llm_query="",
+    )
     matched_document_topics = _matched_topic_rules(
-        f"{request.query}\n{document_context}"
+        f"{request.query}\n{document_context}",
+        normalization=document_normalization,
     )
-    topic_names = {name for name, _ in matched_document_topics}
-    document_topics = [
-        TOPIC_RETRIEVAL_QUERIES[name]
-        for name, _ in matched_document_topics
-        if name in TOPIC_RETRIEVAL_QUERIES
-    ]
-    topic_context = " ".join(dict.fromkeys(document_topics))
-    citation_query = (
-        f"{request.query}\n{topic_context}" if topic_context else request.query
+    evidence_passages = _pdf_case_evidence_passages(
+        document_pages,
+        request.query,
+        query_normalization,
     )
-    topic_citations = _document_topic_citations(document_pages, topic_names)
-    citations = _retrieve_document_citations(
-        query=citation_query,
-        user_id=request.user_id,
-        conversation_id=request.conversation_id,
-        document_ids=request.document_ids,
-        history=request.history,
+    ranked_passages = sorted(
+        evidence_passages,
+        key=lambda passage: (
+            -int(passage["relevance"]),
+            int(passage["order"]),
+        ),
     )
-    if not citations and topic_context and not topic_citations:
-        citations = _retrieve_document_citations(
-            query=request.query,
-            user_id=request.user_id,
-            conversation_id=request.conversation_id,
-            document_ids=request.document_ids,
-            history=request.history,
+    source_summary = []
+    seen_source_passages: set[tuple[str, int, str]] = set()
+    for passage in ranked_passages:
+        passage_key = (
+            str(passage.get("document_id") or ""),
+            int(passage.get("page_number") or 1),
+            str(passage.get("text") or ""),
         )
-    if topic_citations:
-        topic_page_keys = {
-            (citation["document_id"], citation["page_number"])
-            for citation in topic_citations
-        }
-        citations = topic_citations + [
-            citation
-            for citation in citations
-            if (citation["document_id"], citation["page_number"])
-            not in topic_page_keys
-        ]
-    if not citations:
-        return {
-            "status": "needs_verification",
-            "heading": "আরও যাচাই প্রয়োজন",
-            "message": (
-                "আপলোডকৃত PDF থেকে প্রশ্নের সঙ্গে মেলে এমন ঘটনা বা তথ্য পাওয়া যায়নি। "
-                "নথিতে থাকা নির্দিষ্ট সমস্যা, পৃষ্ঠা বা বিষয় উল্লেখ করে আবার চেষ্টা করুন।"
-            ),
-            "results": [],
-        }
-
-    source_summary = [
-        {
-            "document_id": citation["document_id"],
-            "filename": citation["filename"],
-            "page_number": citation["page_number"],
-            "citation": f"পৃষ্ঠা নং {citation['page_number']}",
-            "excerpt": citation["excerpt"],
-        }
-        for citation in citations[:3]
-    ]
-    source_context = "\n\n".join(
-        f"{citation['filename']} · পৃষ্ঠা {citation['page_number']}\n"
-        f"{citation['excerpt']}"
-        for citation in source_summary
-    )
-    domain = request.domain
-    if domain == "all":
-        domain_decision = inspect_domain_text(
-            f"{request.query}\n{document_context}"
-        )
-        if (
-            domain_decision.domain is None
-            and len(domain_decision.domains) > 1
-        ):
-            return {
-                "status": "needs_verification",
-                "heading": "আরও যাচাই প্রয়োজন",
-                "message": (
-                    "PDF-এ একাধিক আইনি ডোমেইনের ইঙ্গিত পাওয়া গেছে। "
-                    "শ্রম, ভোক্তা অধিকার বা সাইবার—প্রাসঙ্গিক আইনটি নির্বাচন করে আবার চেষ্টা করুন।"
+        if passage_key in seen_source_passages:
+            continue
+        seen_source_passages.add(passage_key)
+        source_summary.append(
+            {
+                "document_id": passage_key[0],
+                "filename": str(passage.get("filename") or "আপলোডকৃত PDF"),
+                "page_number": passage_key[1],
+                "citation": (
+                    f"পৃষ্ঠা নং {passage_key[1]}"
+                    if language == "bn"
+                    else f"Page {passage_key[1]}"
                 ),
-                "results": [],
+                "excerpt": passage_key[2][:600],
             }
-        if domain_decision.domain is not None:
-            domain = domain_decision.domain
+        )
+        if len(source_summary) == 3:
+            break
+    statutes = _retrieve_pdf_case_statutes(
+        evidence_passages=evidence_passages,
+        matched_topics=matched_document_topics,
+        allowed_domains=dominant_domains(document_context),
+        domain_scores=domain_score_map(document_context),
+    )
+    for statute in statutes:
+        trigger = statute.get("pdf_trigger")
+        if isinstance(trigger, dict):
+            page_number = trigger.get("page_number")
+            trigger["citation"] = (
+                f"পৃষ্ঠা নং {page_number}"
+                if language == "bn"
+                else f"Page {page_number}"
+            )
+    if language == "bn":
+        answer = "নথিতে পাওয়া প্রাসঙ্গিক তথ্য:\n" + "\n".join(
+            f"“{item['excerpt']}” ({item['filename']}, পৃষ্ঠা {item['page_number']})"
+            for item in source_summary
+        )
+    else:
+        answer = "Relevant information stated in the document:\n" + "\n".join(
+            f"“{item['excerpt']}” ({item['filename']}, page {item['page_number']})"
+            for item in source_summary
+        )
 
-    search_request = SearchRequest(
-        query=request.query,
-        domain=domain,
-        top_k=request.top_k,
-        user_id=request.user_id,
-    )
-    search_context = "\n\n".join(
-        part for part in (topic_context, source_context) if part
-    )
-    result = _run_search(
-        search_request,
-        context_text=search_context,
-        log_success=False,
-        conversational_intents=False,
-        use_context_for_retrieval=True,
-    )
-    if result.get("status") != "success":
-        return result
+    statutes_by_domain: dict[str, list[dict[str, Any]]] = {}
+    for statute in statutes:
+        statutes_by_domain.setdefault(str(statute["domain"]), []).append(statute)
+    domain_plans: dict[str, dict[str, Any]] = {}
+    analyses: dict[str, dict[str, Any]] = {}
+    for domain, domain_statutes in statutes_by_domain.items():
+        analysis = build_case_action_plan(
+            f"{request.query}\n{document_context[:8000]}",
+            domain_statutes,
+            source_summary=source_summary,
+        )
+        analyses[domain] = analysis
+        localized_plan = _pdf_case_action_plan(
+            analysis,
+            domain,
+            language,
+            domain_statutes,
+        )
+        domain_plans[domain] = {
+            "act_name": domain_statutes[0].get("act_name"),
+            "statute_citations": domain_statutes,
+            "step_by_step_plan": localized_plan["step_by_step_plan"],
+            "required_documents": localized_plan["required_documents"],
+        }
 
-    analysis_query = f"{request.query}\n{search_context}"[:3000]
-    analysis = build_case_action_plan(
-        analysis_query,
-        result.get("results") or [],
-        source_summary=source_summary,
+    no_match_en = (
+        "No clear match with labour/consumer/cyber statutes in the indexed data."
     )
-    result.update(analysis)
-    result["message"] = (
-        "আপলোডকৃত PDF-এর প্রাসঙ্গিক অংশ এবং সংকলিত আইনের ধারার ভিত্তিতে "
-        "প্রাথমিক করণীয় তৈরি করা হয়েছে।"
+    no_match_bn = (
+        "সূচিবদ্ধ তথ্যভাণ্ডারে শ্রম, ভোক্তা অধিকার বা সাইবার আইনের সঙ্গে "
+        "স্পষ্ট মিল পাওয়া যায়নি।"
     )
+    if statutes:
+        primary_domain = str(statutes[0]["domain"])
+        primary_statutes = statutes_by_domain[primary_domain]
+        primary_plan = _pdf_case_action_plan(
+            analyses[primary_domain],
+            primary_domain,
+            language,
+            primary_statutes,
+        )
+        result: dict[str, object] = {
+            **primary_plan,
+            **{
+                key: value
+                for key, value in analyses[primary_domain].items()
+                if key
+                in (
+                    "case_type_bn",
+                    "legal_search_subject_bn",
+                    "detected_domain_bn",
+                    "act_name",
+                    "disclaimer",
+                )
+            },
+            "status": "success",
+            "heading": (
+                "প্রযোজ্য আইনের ধারা"
+                if language == "bn"
+                else "Applicable statute sections"
+            ),
+            "message": answer,
+            "results": statutes,
+            "source_summary": source_summary,
+            "statute_citations": statutes,
+            "applicable_statutes_by_domain": {
+                domain: {
+                    "act_name": items[0].get("act_name"),
+                    "sections": items,
+                }
+                for domain, items in statutes_by_domain.items()
+            },
+            "domain_action_plans": domain_plans,
+            "step_by_step_plan": primary_plan["step_by_step_plan"],
+            "required_documents": primary_plan["required_documents"],
+        }
+        if language == "en":
+            result["disclaimer"] = (
+                "This checklist is informational, not legal advice. Verify the "
+                "full current law and your facts before taking action."
+            )
+    else:
+        result = {
+            "status": "success",
+            "heading": (
+                "আরও যাচাই প্রয়োজন"
+                if language == "bn"
+                else "Further verification needed"
+            ),
+            "message": f"{answer}\n\n{no_match_bn}\n{no_match_en}",
+            "results": [],
+            "source_summary": source_summary,
+            "statute_citations": [],
+            "applicable_statutes_by_domain": {},
+            "domain_action_plans": {},
+            "step_by_step_plan": [],
+            "required_documents": [],
+            "disclaimer": (
+                "No clear indexed provision matched; no legal rule was inferred."
+                if language == "en"
+                else "সূচিবদ্ধ ধারায় স্পষ্ট মিল নেই; তাই কোনো আইনি বিধান অনুমান করা হয়নি।"
+            ),
+        }
     audit_analysis = {
-        key: value for key, value in analysis.items() if key != "source_summary"
+        key: value
+        for key, value in result.items()
+        if key not in {"source_summary", "results", "message"}
     }
     _audit_case_analysis(request.user_id, request.query, audit_analysis)
     return result
@@ -3108,7 +3799,11 @@ def api_analyze_document_case(
 async def api_upload_source(
     file: Annotated[UploadFile, File()],
     user_id: Annotated[int, Form(gt=0)],
+    session_token: Annotated[
+        str | None, Cookie(alias=DOCUMENT_SESSION_COOKIE)
+    ] = None,
 ) -> dict[str, object] | JSONResponse:
+    _require_document_session(user_id, session_token)
     _require_user(user_id)
     filename = (file.filename or "").replace("\\", "/").rsplit("/", 1)[-1]
     if not filename.lower().endswith(".pdf"):
@@ -3219,7 +3914,11 @@ async def api_upload_source(
 @app.get("/api/sources")
 def api_get_sources(
     user_id: Annotated[int, Query(ge=1)],
+    session_token: Annotated[
+        str | None, Cookie(alias=DOCUMENT_SESSION_COOKIE)
+    ] = None,
 ) -> list[dict[str, object]]:
+    _require_document_session(user_id, session_token)
     _require_user(user_id)
     return get_user_sources(user_id)
 
@@ -3228,7 +3927,11 @@ def api_get_sources(
 def api_delete_source(
     source_id: int,
     user_id: Annotated[int, Query(ge=1)],
+    session_token: Annotated[
+        str | None, Cookie(alias=DOCUMENT_SESSION_COOKIE)
+    ] = None,
 ) -> dict[str, str]:
+    _require_document_session(user_id, session_token)
     _require_user(user_id)
     if not delete_uploaded_source(source_id, user_id):
         raise HTTPException(status_code=404, detail="উৎস নথিটি পাওয়া যায়নি।")
@@ -3236,7 +3939,13 @@ def api_delete_source(
 
 
 @app.post("/api/analyze-case")
-def api_analyze_case(request: CaseAnalysisRequest) -> dict[str, object]:
+def api_analyze_case(
+    request: CaseAnalysisRequest,
+    session_token: Annotated[
+        str | None, Cookie(alias=DOCUMENT_SESSION_COOKIE)
+    ] = None,
+) -> dict[str, object]:
+    _require_document_session(request.user_id, session_token)
     _require_user(request.user_id)
     domain = request.domain
     source_summary: list[dict[str, Any]] = []
@@ -3304,6 +4013,8 @@ def api_analyze_case(request: CaseAnalysisRequest) -> dict[str, object]:
         use_context_for_retrieval=bool(source_context),
     )
     if result.get("status") != "success":
+        if result.get("status") == "needs_verification":
+            return _include_web_search(result, request.query)
         return result
     analysis = build_case_action_plan(
         request.query,
@@ -3313,12 +4024,19 @@ def api_analyze_case(request: CaseAnalysisRequest) -> dict[str, object]:
     result.update(analysis)
     if request.source_id is not None and source is not None:
         result["source"] = _source_metadata(source)
+    _include_web_search(result, request.query)
     _audit_case_analysis(request.user_id, request.query, analysis)
     return result
 
 
 @app.post("/api/export-case-plan")
-def api_export_case_plan(request: CasePlanExportRequest) -> StreamingResponse:
+def api_export_case_plan(
+    request: CasePlanExportRequest,
+    session_token: Annotated[
+        str | None, Cookie(alias=DOCUMENT_SESSION_COOKIE)
+    ] = None,
+) -> StreamingResponse:
+    _require_document_session(request.user_id, session_token)
     _require_user(request.user_id)
     try:
         content = build_case_plan_docx(request.query, request.analysis)
@@ -3336,7 +4054,14 @@ def api_export_case_plan(request: CasePlanExportRequest) -> StreamingResponse:
 
 
 @app.post("/api/generate-draft")
-def api_generate_draft(request: DraftRequest) -> dict[str, object]:
+def api_generate_draft(
+    request: DraftRequest,
+    session_token: Annotated[
+        str | None, Cookie(alias=DOCUMENT_SESSION_COOKIE)
+    ] = None,
+) -> dict[str, object]:
+    if request.user_id is not None:
+        _require_document_session(request.user_id, session_token)
     search_request = SearchRequest(
         query=request.query,
         domain=request.domain,
@@ -3424,7 +4149,11 @@ def api_generate_draft(request: DraftRequest) -> dict[str, object]:
 def api_audit_logs(
     user_id: Annotated[int, Query(ge=1)],
     limit: Annotated[int, Query(ge=1, le=1000)] = 50,
+    session_token: Annotated[
+        str | None, Cookie(alias=DOCUMENT_SESSION_COOKIE)
+    ] = None,
 ) -> dict[str, object]:
+    _require_document_session(user_id, session_token)
     role = _require_user(user_id)
     return {
         "logs": get_audit_trail(user_id=user_id, role=role, limit=limit),
@@ -3442,7 +4171,11 @@ def _csv_safe_value(value: object) -> str:
 @app.get("/api/audit-logs/csv")
 def api_audit_logs_csv(
     user_id: Annotated[int, Query(ge=1)],
+    session_token: Annotated[
+        str | None, Cookie(alias=DOCUMENT_SESSION_COOKIE)
+    ] = None,
 ) -> StreamingResponse:
+    _require_document_session(user_id, session_token)
     role = _require_user(user_id)
     rows = get_audit_trail(user_id=user_id, role=role, limit=100000)
     columns = [
@@ -3467,7 +4200,13 @@ def api_audit_logs_csv(
 
 
 @app.post("/api/bookmarks")
-def api_add_bookmark(request: BookmarkRequest) -> dict[str, str]:
+def api_add_bookmark(
+    request: BookmarkRequest,
+    session_token: Annotated[
+        str | None, Cookie(alias=DOCUMENT_SESSION_COOKIE)
+    ] = None,
+) -> dict[str, str]:
+    _require_document_session(request.user_id, session_token)
     _require_user(request.user_id)
     succeeded, message = add_bookmark(
         request.user_id,
@@ -3486,7 +4225,11 @@ def api_add_bookmark(request: BookmarkRequest) -> dict[str, str]:
 @app.get("/api/bookmarks")
 def api_get_bookmarks(
     user_id: Annotated[int, Query(ge=1)],
+    session_token: Annotated[
+        str | None, Cookie(alias=DOCUMENT_SESSION_COOKIE)
+    ] = None,
 ) -> list[dict[str, object]]:
+    _require_document_session(user_id, session_token)
     _require_user(user_id)
     return get_user_bookmarks(user_id)
 
@@ -3495,7 +4238,11 @@ def api_get_bookmarks(
 def api_delete_bookmark(
     bookmark_id: int,
     user_id: Annotated[int, Query(ge=1)],
+    session_token: Annotated[
+        str | None, Cookie(alias=DOCUMENT_SESSION_COOKIE)
+    ] = None,
 ) -> dict[str, str]:
+    _require_document_session(user_id, session_token)
     _require_user(user_id)
     if not any(
         int(bookmark["id"]) == bookmark_id

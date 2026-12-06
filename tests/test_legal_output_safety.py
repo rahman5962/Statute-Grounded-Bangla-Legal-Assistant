@@ -69,6 +69,10 @@ def test_english_specific_topics_prioritize_their_statutory_sections() -> None:
                 "domain": "cyber_law",
             },
             {
+                **statute("৩২", "তদন্তের সময়সীমা, ইত্যাদি", "তদন্তের সময়সীমা"),
+                "domain": "cyber_law",
+            },
+            {
                 **statute("৩৩", "তদন্তকারী অফিসারের ক্ষমতা", "তদন্ত"),
                 "domain": "cyber_law",
             },
@@ -78,17 +82,17 @@ def test_english_specific_topics_prioritize_their_statutory_sections() -> None:
             },
         ],
     )
-    assert [item["section_number"] for item in joint_selected] == ["৩১"]
+    assert {item["section_number"] for item in joint_selected} == {"৩১", "৩২", "৩৩"}
 
     forensics_selected = main._select_relevant_statutes(
         "What is the role of a digital forensic laboratory?",
         [
             {
-                **statute("৪৪", "বিশেষজ্ঞ মতামত গ্রহণ, প্রশিক্ষণ, ইত্যাদি", "ডিজিটাল ফরেনসিক"),
+                **statute("১০", "ডিজিটাল ফরেনসিক ল্যাব", "ডিজিটাল ফরেনসিক ল্যাব প্রতিষ্ঠা"),
                 "domain": "cyber_law",
             },
             {
-                **statute("৪৯", "বিধি প্রণয়নের ক্ষমতা", "ডিজিটাল ফরেনসিক ল্যাব প্রতিষ্ঠা ও তত্ত্বাবধান"),
+                **statute("১১", "ডিজিটাল ফরেনসিক ল্যাবের মান নিয়ন্ত্রণ", "ল্যাবের মান নিয়ন্ত্রণ"),
                 "domain": "cyber_law",
             },
             {
@@ -97,7 +101,7 @@ def test_english_specific_topics_prioritize_their_statutory_sections() -> None:
             },
         ],
     )
-    assert {item["section_number"] for item in forensics_selected} == {"৪৪", "৪৯"}
+    assert {item["section_number"] for item in forensics_selected} == {"১০", "১১"}
 
     hacking_results = [
         {
@@ -131,7 +135,7 @@ def test_english_specific_topics_prioritize_their_statutory_sections() -> None:
         "What is the time limit for filing a consumer rights complaint?",
         consumer_results,
     )
-    assert [item["section_number"] for item in consumer_selected] == ["৬০"]
+    assert {item["section_number"] for item in consumer_selected} == {"৬০", "৬১"}
 
 
 def test_overtime_search_excludes_accident_and_audit_sections() -> None:
@@ -209,7 +213,7 @@ def test_english_unpaid_salary_question_retrieves_wage_claim_section(
 
         def query(self, **kwargs):
             assert kwargs["query_texts"] == [
-                main.TOPIC_RETRIEVAL_QUERIES["unpaid_wages"]
+                f"query: {main.TOPIC_RETRIEVAL_QUERIES['unpaid_wages']}"
             ]
             return {
                 "documents": [[relevant["content"]]],
@@ -922,7 +926,7 @@ def test_exact_topic_match_keeps_relevant_section_below_embedding_cutoff(
 
         def query(self, **kwargs):
             assert kwargs["query_texts"] == [
-                main.TOPIC_RETRIEVAL_QUERIES["wage_payment_deadline"]
+                f"query: {main.TOPIC_RETRIEVAL_QUERIES['wage_payment_deadline']}"
             ]
             return {
                 "documents": [["মজুরী পরিশোধের সময়", "পীড়া-ছুটি"]],
@@ -947,8 +951,8 @@ def test_selected_domain_allows_a_clearly_mapped_plain_language_query(
     monkeypatch,
 ) -> None:
     limitation = {
-        "section_number": "৬০",
-        "section_title": "অভিযোগ",
+        "section_number": "৬১",
+        "section_title": "তামাদি",
         "domain": "consumer_rights",
         "domain_bn": "ভোক্তা অধিকার আইন",
         "act_name": "ভোক্তা অধিকার সংরক্ষণ আইন, ২০০৯",
@@ -979,4 +983,4 @@ def test_selected_domain_allows_a_clearly_mapped_plain_language_query(
     )
 
     assert result["status"] == "success"
-    assert [item["section_number"] for item in result["results"]] == ["৬০"]
+    assert [item["section_number"] for item in result["results"]] == ["৬১"]

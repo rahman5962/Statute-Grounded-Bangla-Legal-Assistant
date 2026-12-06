@@ -15,8 +15,11 @@ uvicorn main:app --host 127.0.0.1 --port 8000
 Open [http://127.0.0.1:8000](http://127.0.0.1:8000) for the search page or
 [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs) for the API reference.
 The ChromaDB collection and embedding model are loaded on the first search request,
-not during server startup. To restrict browser origins, set `CORS_ORIGINS` to a
-comma-separated list of allowed origins before starting Uvicorn.
+not during server startup. If the statute index is missing, incomplete, or differs
+from the checked-in law text, the index is rebuilt and verified on that request.
+The initial search may take longer while the embedding model loads and vectors are
+created. To restrict browser origins, set `CORS_ORIGINS` to a comma-separated
+list of allowed origins before starting Uvicorn.
 
 The API includes registration and login, domain-filtered statute search, Bengali
 complaint/notice drafts, audit-log JSON/CSV export, and user-scoped bookmarks.
@@ -71,9 +74,18 @@ clear enough. Turn the option off to ask questions answered only with excerpts
 from the PDF. The separate **আইনি PDF উৎস** workflow remains available for
 uploading supported statutes.
 
-This project has no text-generation model or external AI provider configured;
-answers are grounded in retrieved excerpts and statute text rather than
-free-form generated summaries. Uploaded contents are not sent to a third party.
+Answers are grounded in retrieved excerpts and statute text rather than
+free-form generated summaries. Supported statute searches and PDF questions
+also fetch up to three Google Programmable Search results as supplementary
+context. Configure `GOOGLE_SEARCH_API_KEY` and `GOOGLE_SEARCH_ENGINE_ID` in the
+server environment to enable it. Only the user's question is sent to Google;
+uploaded PDF text stays on this server. Web snippets are unverified and are
+shown with links and a warning to confirm legal claims against the official
+law or original document. If web search is unconfigured or unavailable, local
+statute/PDF retrieval still returns its result together with a visible warning.
+Bangla, English, and Banglish legal queries are normalized before statute/PDF retrieval.
+`LLM_API_KEY` optionally enables one query-only normalization request; uploaded PDF text is never sent to the LLM.
+Without that key, or if the request fails, dictionary normalization is used.
 Scanned pages and Bengali pages with a corrupted embedded text layer are OCRed
 when Tesseract, Poppler, and the Python
 `pytesseract`/`pdf2image` packages are available. Otherwise, the upload reports

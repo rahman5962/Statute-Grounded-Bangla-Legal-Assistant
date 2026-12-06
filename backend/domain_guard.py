@@ -365,7 +365,7 @@ def validate_pdf_domain(
     best_domain = None
     for candidate in candidates:
         result = collection.query(
-            query_texts=[candidate],
+            query_texts=[f"query: {candidate}"],
             n_results=1,
             where={"domain": domain},
             include=["distances", "metadatas"],
@@ -387,7 +387,7 @@ def validate_pdf_domain(
         )
         if not source_has_bengali:
             anchor_result = collection.query(
-                query_texts=[DOMAIN_SEMANTIC_ANCHORS[domain][0]],
+                query_texts=[f"query: {DOMAIN_SEMANTIC_ANCHORS[domain][0]}"],
                 n_results=1,
                 where={"domain": domain},
                 include=["distances", "metadatas"],
