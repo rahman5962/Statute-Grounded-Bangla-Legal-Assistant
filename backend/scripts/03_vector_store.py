@@ -11,7 +11,11 @@ Module: ChromaDB Vector Indexing & Semantic Retrieval (FR-02 & FR-03)
 """
 
 import json
+from contextlib import contextmanager
+import errno
+import os
 import threading
+import time
 from pathlib import Path
 import chromadb
 from chromadb.utils import embedding_functions
@@ -33,6 +37,44 @@ EMBEDDING_MODEL_NAME = (
 _client = None
 _embedding_function = None
 _initialization_lock = threading.Lock()
+_index_lock = threading.Lock()
+
+
+@contextmanager
+def _cross_process_index_lock():
+    """Serialize initial builds across API workers and the CLI builder."""
+    CHROMA_DB_DIR.mkdir(parents=True, exist_ok=True)
+    lock_path = CHROMA_DB_DIR / ".statute_index.lock"
+    with _index_lock, lock_path.open("a+b") as lock_file:
+        lock_file.seek(0, 2)
+        if lock_file.tell() == 0:
+            lock_file.write(b"\0")
+            lock_file.flush()
+        lock_file.seek(0)
+        if os.name == "nt":
+            import msvcrt
+
+            while True:
+                try:
+                    msvcrt.locking(lock_file.fileno(), msvcrt.LK_NBLCK, 1)
+                    break
+                except OSError as exc:
+                    if exc.errno not in (errno.EACCES, errno.EDEADLOCK):
+                        raise
+                    time.sleep(0.1)
+            try:
+                yield
+            finally:
+                lock_file.seek(0)
+                msvcrt.locking(lock_file.fileno(), msvcrt.LK_UNLCK, 1)
+        else:
+            import fcntl
+
+            fcntl.flock(lock_file.fileno(), fcntl.LOCK_EX)
+            try:
+                yield
+            finally:
+                fcntl.flock(lock_file.fileno(), fcntl.LOCK_UN)
 
 
 def _get_client():
@@ -111,11 +153,68 @@ def load_all_chunks():
     return all_chunks
 
 
-def build_vector_store():
-    """৩টি আইনি ডোমেইনের সর্বমোট ৫০৮টি ধারা মেটাডাটাসহ ChromaDB-তে ইনডেক্স করে।"""
-    all_chunks = load_all_chunks()
+def _expected_statute_documents(chunks):
+    documents = {}
+    for idx, chunk in enumerate(chunks):
+        content = str(chunk.get("content") or "").strip()
+        if not content:
+            continue
+        domain = str(chunk.get("domain") or "labour_law")
+        chunk_id = str(chunk.get("id") or f"sec_{idx}")
+        documents[f"{domain}_{chunk_id}_{idx}"] = content
+    return documents
 
-    collection = get_vector_collection()
+
+def _indexed_statute_documents(collection):
+    result = collection.get(include=["documents"])
+    ids = result.get("ids") or []
+    documents = result.get("documents") or []
+    return dict(zip(ids, documents))
+
+
+def ensure_vector_store():
+    """Load a complete statute index or build/repair it from the checked-in corpus."""
+    chunks = load_all_chunks()
+    expected_documents = _expected_statute_documents(chunks)
+    if not expected_documents:
+        raise ValueError("Statute corpus contains no indexable records")
+
+    with _cross_process_index_lock():
+        collection = get_vector_collection()
+        indexed_documents = _indexed_statute_documents(collection)
+        if indexed_documents != expected_documents:
+            print(
+                "[*] Statute index is missing or incomplete; "
+                "building it from the checked-in corpus..."
+            )
+            collection = _build_vector_store(collection, chunks)
+            indexed_documents = _indexed_statute_documents(collection)
+        if indexed_documents != expected_documents:
+            missing = len(expected_documents.keys() - indexed_documents.keys())
+            stale = len(indexed_documents.keys() - expected_documents.keys())
+            changed = sum(
+                indexed_documents.get(record_id) != document
+                for record_id, document in expected_documents.items()
+                if record_id in indexed_documents
+            )
+            raise RuntimeError(
+                "Statute index verification failed "
+                f"(missing={missing}, stale={stale}, changed={changed})"
+            )
+        return collection
+
+
+def build_vector_store():
+    """Build and verify the persistent statute index from the checked-in corpus."""
+    with _cross_process_index_lock():
+        return _build_vector_store()
+
+
+def _build_vector_store(collection=None, all_chunks=None):
+    """৩টি আইনি ডোমেইনের সর্বমোট ৫০৮টি ধারা মেটাডাটাসহ ChromaDB-তে ইনডেক্স করে।"""
+    all_chunks = all_chunks if all_chunks is not None else load_all_chunks()
+
+    collection = collection or get_vector_collection()
     print(f"[*] এম্বেডিং মডেল লোড হচ্ছে: {EMBEDDING_MODEL_NAME} ...")
 
     ids = []
@@ -147,6 +246,9 @@ def build_vector_store():
         }
         metadatas.append(metadata)
 
+    if not ids:
+        raise ValueError("Statute corpus contains no indexable records")
+
     # ব্যাচ আকারে (১০০টি করে) আপসার্ট করা
     BATCH_SIZE = 100
     for i in range(0, len(ids), BATCH_SIZE):
@@ -160,6 +262,29 @@ def build_vector_store():
             metadatas=batch_metas,
         )
         print(f"  -> ইনডেক্সিং সম্পন্ন: {min(i + BATCH_SIZE, len(ids))}/{len(ids)}")
+
+    expected_documents = dict(zip(ids, documents))
+    expected_ids = set(expected_documents)
+    existing_ids = set(_indexed_statute_documents(collection))
+    stale_ids = existing_ids - expected_ids
+    stale_ids = list(stale_ids)
+    for i in range(0, len(stale_ids), BATCH_SIZE):
+        collection.delete(ids=stale_ids[i : i + BATCH_SIZE])
+
+    indexed_documents = _indexed_statute_documents(collection)
+    indexed_ids = set(indexed_documents)
+    changed_documents = sum(
+        indexed_documents.get(record_id) != document
+        for record_id, document in expected_documents.items()
+        if record_id in indexed_documents
+    )
+    if indexed_documents != expected_documents:
+        raise RuntimeError(
+            "Statute index verification failed after build "
+            f"(missing={len(expected_ids - indexed_ids)}, "
+            f"stale={len(indexed_ids - expected_ids)}, "
+            f"changed={changed_documents})"
+        )
 
     print("\n" + "=" * 65)
     print("✅ মাল্টি-ডোমেইন ChromaDB ভেক্টর ডেটাবেজ সফলভাবে তৈরি ও সংরক্ষিত হয়েছে!")

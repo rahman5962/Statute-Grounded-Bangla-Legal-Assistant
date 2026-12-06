@@ -79,10 +79,10 @@ logger = logging.getLogger(__name__)
 Domain = Literal["labour_law", "consumer_rights", "cyber_law", "all"]
 
 DOMAIN_MAX_SECTIONS: dict[str, tuple[int, str]] = {
-    "labour_law": (353, "বাংলাদেশ শ্রম আইন, ২০০৬"),
+    "labour_law": (354, "বাংলাদেশ শ্রম আইন, ২০০৬"),
     "consumer_rights": (82, "ভোক্তা-অধিকার সংরক্ষণ আইন, ২০০৯"),
     "cyber_law": (51, "সাইবার সুরক্ষা আইন, ২০২৬"),
-    "all": (353, "সংশ্লিষ্ট আইনসমূহ"),
+    "all": (354, "সংশ্লিষ্ট আইনসমূহ"),
 }
 BENGALI_DIGITS = str.maketrans("০১২৩৪৫৬৭৮৯", "0123456789")
 OUT_OF_SCOPE_MESSAGE = (
@@ -1313,12 +1313,13 @@ class BookmarkRequest(BaseModel):
 
 
 def get_vector_collection():
-    """Load the statute collection only when a search request needs it."""
+    """Load and verify the statute index on first use, repairing it if needed."""
     global _vector_collection
     if _vector_collection is None:
         with _vector_collection_lock:
             if _vector_collection is None:
-                _vector_collection = _get_vector_store_module().get_vector_collection()
+                vector_store = _get_vector_store_module()
+                _vector_collection = vector_store.ensure_vector_store()
     return _vector_collection
 
 
