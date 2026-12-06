@@ -71,9 +71,18 @@ clear enough. Turn the option off to ask questions answered only with excerpts
 from the PDF. The separate **আইনি PDF উৎস** workflow remains available for
 uploading supported statutes.
 
-This project has no text-generation model or external AI provider configured;
-answers are grounded in retrieved excerpts and statute text rather than
-free-form generated summaries. Uploaded contents are not sent to a third party.
+Answers are grounded in retrieved excerpts and statute text rather than
+free-form generated summaries. Supported statute searches and PDF questions
+also fetch up to three Google Programmable Search results as supplementary
+context. Configure `GOOGLE_SEARCH_API_KEY` and `GOOGLE_SEARCH_ENGINE_ID` in the
+server environment to enable it. Only the user's question is sent to Google;
+uploaded PDF text stays on this server. Web snippets are unverified and are
+shown with links and a warning to confirm legal claims against the official
+law or original document. If web search is unconfigured or unavailable, local
+statute/PDF retrieval still returns its result together with a visible warning.
+Bangla, English, and Banglish legal queries are normalized before statute/PDF retrieval.
+`LLM_API_KEY` optionally enables one query-only normalization request; uploaded PDF text is never sent to the LLM.
+Without that key, or if the request fails, dictionary normalization is used.
 Scanned pages and Bengali pages with a corrupted embedded text layer are OCRed
 when Tesseract, Poppler, and the Python
 `pytesseract`/`pdf2image` packages are available. Otherwise, the upload reports

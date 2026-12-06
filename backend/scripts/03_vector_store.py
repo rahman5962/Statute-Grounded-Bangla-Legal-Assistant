@@ -28,10 +28,15 @@ CHROMA_DB_DIR = PROJECT_ROOT / "backend" / "data" / "chroma_db"
 COLLECTION_NAME = "bd_legal_multi_domain_2026"
 DOCUMENT_COLLECTION_NAME = "uploaded_pdf_documents"
 EMBEDDING_MODEL_NAME = (
+    "intfloat/multilingual-e5-base"
+)
+FALLBACK_EMBEDDING_MODEL_NAME = (
     "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
 )
 _client = None
 _embedding_function = None
+_document_embedding_function = None
+_active_embedding_model_name = None
 _initialization_lock = threading.Lock()
 
 
@@ -46,16 +51,43 @@ def _get_client():
 
 
 def _get_embedding_function():
-    global _embedding_function
+    global _active_embedding_model_name, _embedding_function
     if _embedding_function is None:
         with _initialization_lock:
             if _embedding_function is None:
-                _embedding_function = (
+                try:
+                    _embedding_function = (
+                        embedding_functions.SentenceTransformerEmbeddingFunction(
+                            model_name=EMBEDDING_MODEL_NAME
+                        )
+                    )
+                    _active_embedding_model_name = EMBEDDING_MODEL_NAME
+                except Exception as exc:
+                    print(
+                        f"[!] Could not load {EMBEDDING_MODEL_NAME}; "
+                        f"falling back to {FALLBACK_EMBEDDING_MODEL_NAME}: {exc}"
+                    )
+                    _embedding_function = (
+                        embedding_functions.SentenceTransformerEmbeddingFunction(
+                            model_name=FALLBACK_EMBEDDING_MODEL_NAME
+                        )
+                    )
+                    _active_embedding_model_name = FALLBACK_EMBEDDING_MODEL_NAME
+    return _embedding_function
+
+
+def _get_document_embedding_function():
+    global _document_embedding_function
+    if _document_embedding_function is None:
+        with _initialization_lock:
+            if _document_embedding_function is None:
+                _document_embedding_function = (
                     embedding_functions.SentenceTransformerEmbeddingFunction(
-                        model_name=EMBEDDING_MODEL_NAME
+                        model_name=FALLBACK_EMBEDDING_MODEL_NAME
                     )
                 )
-    return _embedding_function
+    return _document_embedding_function
+
 
 def get_vector_collection():
     """ChromaDB ক্লায়েন্ট এবং মাল্টিলিঙ্গুয়াল বাংলা এম্বেডিং ফাংশন ইনিশিয়ালাইজ করে।"""
@@ -70,9 +102,13 @@ def get_document_collection():
     """Return a separate, privacy-filtered collection for uploaded PDF chunks."""
     return _get_client().get_or_create_collection(
         name=DOCUMENT_COLLECTION_NAME,
-        embedding_function=_get_embedding_function(),
+        embedding_function=_get_document_embedding_function(),
         metadata={"hnsw:space": "cosine"},
     )
+
+
+def _query_text(text: str) -> str:
+    return f"query: {text}" if _active_embedding_model_name == EMBEDDING_MODEL_NAME else text
 
 
 def load_all_chunks():
@@ -115,7 +151,18 @@ def build_vector_store():
     """৩টি আইনি ডোমেইনের সর্বমোট ৫০৮টি ধারা মেটাডাটাসহ ChromaDB-তে ইনডেক্স করে।"""
     all_chunks = load_all_chunks()
 
-    collection = get_vector_collection()
+    embedding_function = _get_embedding_function()
+    client = _get_client()
+    for existing in client.list_collections():
+        existing_name = getattr(existing, "name", existing)
+        if existing_name == COLLECTION_NAME:
+            client.delete_collection(name=COLLECTION_NAME)
+            break
+    collection = client.create_collection(
+        name=COLLECTION_NAME,
+        embedding_function=embedding_function,
+        metadata={"hnsw:space": "cosine"},
+    )
     print(f"[*] এম্বেডিং মডেল লোড হচ্ছে: {EMBEDDING_MODEL_NAME} ...")
 
     ids = []
@@ -133,7 +180,11 @@ def build_vector_store():
             continue
 
         ids.append(unique_id)
-        documents.append(content)
+        documents.append(
+            f"passage: {content}"
+            if _active_embedding_model_name == EMBEDDING_MODEL_NAME
+            else content
+        )
 
         metadata = {
             "domain": domain,
@@ -174,7 +225,7 @@ def test_retrieval(collection):
     """৩টি ডোমেইনেই সিম্যান্টিক সার্চ এবং মেটাডাটা ফিল্টারিং যাচাই করার টেস্ট।"""
     print("\n🔍 [ডায়াগনস্টিক টেস্ট ১: শ্রম আইন]")
     q_labour = "শ্রমিকের অতিরিক্ত কাজের মজুরি বা ওভারটাইম ভাতা কীভাবে প্রদান করতে হবে?"
-    res_labour = collection.query(query_texts=[q_labour], n_results=1, where={"domain": "labour_law"})
+    res_labour = collection.query(query_texts=[_query_text(q_labour)], n_results=1, where={"domain": "labour_law"})
     if res_labour["ids"] and res_labour["ids"][0]:
         m = res_labour["metadatas"][0][0]
         dist = res_labour["distances"][0][0]
@@ -183,7 +234,7 @@ def test_retrieval(collection):
 
     print("\n🔍 [ডায়াগনস্টিক টেস্ট ২: ভোক্তা অধিকার আইন]")
     q_consumer = "ভেজাল পণ্য বা ওষুধ বিক্রির অভিযোগ ও দণ্ড সম্পর্কিত বিধান"
-    res_consumer = collection.query(query_texts=[q_consumer], n_results=1, where={"domain": "consumer_rights"})
+    res_consumer = collection.query(query_texts=[_query_text(q_consumer)], n_results=1, where={"domain": "consumer_rights"})
     if res_consumer["ids"] and res_consumer["ids"][0]:
         m = res_consumer["metadatas"][0][0]
         dist = res_consumer["distances"][0][0]
@@ -192,7 +243,7 @@ def test_retrieval(collection):
 
     print("\n🔍 [ডায়াগনস্টিক টেস্ট ৩: সাইবার সুরক্ষা / নিরাপত্তা আইন]")
     q_cyber = "অননুমোদিত প্রবেশ বা কম্পিউটার সিস্টেমে হ্যাকিং করার শাস্তি"
-    res_cyber = collection.query(query_texts=[q_cyber], n_results=1, where={"domain": "cyber_law"})
+    res_cyber = collection.query(query_texts=[_query_text(q_cyber)], n_results=1, where={"domain": "cyber_law"})
     if res_cyber["ids"] and res_cyber["ids"][0]:
         m = res_cyber["metadatas"][0][0]
         dist = res_cyber["distances"][0][0]
