@@ -90,3 +90,22 @@ Scanned pages and Bengali pages with a corrupted embedded text layer are OCRed
 when Tesseract, Poppler, and the Python
 `pytesseract`/`pdf2image` packages are available. Otherwise, the upload reports
 that OCR is unavailable instead of treating a scan as successfully read.
+
+## Gemini grounded answers and admin law uploads
+
+The API retrieves statute passages from ChromaDB first, then sends the question
+and those passages to Gemini to write a Bangla explanation. It does not ask
+Gemini to supply legal facts outside the retrieved evidence. Set
+`GEMINI_API_KEY` in `.env` to enable generation; without a key, the retrieved
+statute passages still appear. `GEMINI_MODEL` defaults to `gemini-2.0-flash`.
+
+The admin signs in through the regular login form using the credentials in
+`.env` (`ADMIN_EMAIL` / `ADMIN_PASSWORD`; defaults are `sabi@gmail.com` and
+`123456789`). Successful admin login opens the law-source panel, where the
+admin selects a legal domain and uploads a selectable-text PDF. The backend
+extracts and chunks the text and upserts it into the selected RAG domain.
+Change the default admin password before exposing the service publicly.
+
+Voice input uses the browser's Bengali speech recognition and submits a
+recognized question automatically. The browser must support SpeechRecognition
+and grant microphone permission; use HTTPS or localhost.

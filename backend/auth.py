@@ -90,7 +90,7 @@ def authenticate_user(email: str, password: str) -> dict:
   cursor = conn.cursor()
 
   cursor.execute(
-      "SELECT id, full_name, email, hashed_password, role FROM users WHERE"
+      "SELECT id, full_name, email, hashed_password, role, is_blocked FROM users WHERE"
       " email = ?",
       (email.strip().lower(),),
   )
