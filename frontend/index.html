@@ -1655,7 +1655,9 @@
             parts.push(`${item.filename || "PDF"} · ${item.citation || `পৃষ্ঠা ${item.page_number || "—"}`}\n${item.excerpt || ""}`);
           });
         }
-        if (result.web_search?.message) parts.push(result.web_search.message);
+        if (result.web_search?.message && result.web_search.status !== "unavailable") {
+          parts.push(result.web_search.message);
+        }
         if (Array.isArray(result.web_search?.citations)) {
           result.web_search.citations.forEach((item) => {
             parts.push(`${item.title || "ওয়েব সূত্র"}\n${item.snippet || ""}\n${item.url || ""}`);
@@ -1668,38 +1670,38 @@
       function renderWebSearch(container, result) {
         const webSearch = result.web_search;
         if (!webSearch) return;
+        const citations = Array.isArray(webSearch.citations) ? webSearch.citations : [];
+        if (webSearch.status === "unavailable" && !citations.length) return;
         const section = document.createElement("section");
         section.className = "mt-4 grid min-w-0 gap-2 rounded-xl border border-sky-300/15 bg-sky-300/[.035] p-3";
-        section.append(
-          makeText("h4", "text-xs font-semibold text-sky-200", "ইন্টারনেট থেকে অতিরিক্ত সূত্র"),
-          makeText("p", "text-xs leading-5 text-amber-100/80", webSearch.message || "ওয়েবের তথ্য সরকারি আইনি সূত্রে যাচাই করুন।")
-        );
-        if (Array.isArray(webSearch.citations)) {
-          webSearch.citations.forEach((citation) => {
-            const card = document.createElement("article");
-            card.className = "min-w-0 break-words rounded-lg border border-white/[.08] p-3";
-            if (citation.url) {
-              try {
-                const url = new URL(citation.url);
-                if (url.protocol === "https:" || url.protocol === "http:") {
-                  const link = makeText("a", "break-words text-sm font-semibold text-sky-200 underline", citation.title || citation.url);
-                  link.href = url.href;
-                  link.target = "_blank";
-                  link.rel = "noopener noreferrer";
-                  card.append(link);
-                }
-              } catch {
-                card.append(makeText("p", "text-sm font-semibold text-sky-200", citation.title || "ওয়েব সূত্র"));
+        section.append(makeText("h4", "text-xs font-semibold text-sky-200", "ইন্টারনেট থেকে অতিরিক্ত সূত্র"));
+        if (webSearch.status !== "unavailable") {
+          section.append(makeText("p", "text-xs leading-5 text-amber-100/80", webSearch.message || "ওয়েবের তথ্য সরকারি আইনি সূত্রে যাচাই করুন।"));
+        }
+        citations.forEach((citation) => {
+          const card = document.createElement("article");
+          card.className = "min-w-0 break-words rounded-lg border border-white/[.08] p-3";
+          if (citation.url) {
+            try {
+              const url = new URL(citation.url);
+              if (url.protocol === "https:" || url.protocol === "http:") {
+                const link = makeText("a", "break-words text-sm font-semibold text-sky-200 underline", citation.title || citation.url);
+                link.href = url.href;
+                link.target = "_blank";
+                link.rel = "noopener noreferrer";
+                card.append(link);
               }
-            } else {
+            } catch {
               card.append(makeText("p", "text-sm font-semibold text-sky-200", citation.title || "ওয়েব সূত্র"));
             }
-            if (citation.snippet) {
-              card.append(makeText("p", "mt-1 break-words text-sm leading-6 text-slate-300", citation.snippet));
-            }
-            section.append(card);
-          });
-        }
+          } else {
+            card.append(makeText("p", "text-sm font-semibold text-sky-200", citation.title || "ওয়েব সূত্র"));
+          }
+          if (citation.snippet) {
+            card.append(makeText("p", "mt-1 break-words text-sm leading-6 text-slate-300", citation.snippet));
+          }
+          section.append(card);
+        });
         container.append(section);
       }
 
@@ -1759,7 +1761,7 @@
             .map((item) => `<section class="statute"><h3>${escapeHtml(item.title || "ওয়েব সূত্র")}</h3><p>${escapeHtml(item.snippet || "")}</p><p><a href="${escapeHtml(item.url || "")}">${escapeHtml(item.url || "")}</a></p></section>`).join("");
           const statutes = (Array.isArray(result.results) ? result.results : [])
             .map((item) => `<section class="statute"><h3>ধারা ${escapeHtml(item.section_number || "—")}: ${escapeHtml(item.section_title || "আইনি বিধান")}</h3><p>${escapeHtml(item.content || "")}</p><small>${escapeHtml(item.act_name || item.domain_bn || "")} · ${escapeHtml(item.legal_status || "")}</small></section>`).join("");
-          return `<article class="turn"><h2>আপনি</h2><p class="question">${escapeHtml(message.query)}</p><h2>আইনসাথী</h2><p>${escapeHtml(result.message || "")}</p>${documentCitations ? `<h3>PDF থেকে সূত্র</h3>${documentCitations}` : ""}${sources ? `<h3>আপলোডকৃত উৎস</h3>${sources}` : ""}${steps ? `<h3>ধাপে ধাপে করণীয়</h3><ol>${steps}</ol>` : ""}${documents ? `<h3>প্রয়োজনীয় কাগজপত্র</h3><ul>${documents}</ul>` : ""}${citations ? `<h3>যাচাইকৃত আইনি সূত্র</h3><table><thead><tr><th>ধারা</th><th>শিরোনাম</th><th>বিধান</th></tr></thead><tbody>${citations}</tbody></table>` : ""}${statutes}${webCitations ? `<h3>সাধারণ ওয়েবের সূত্র · যাচাই প্রয়োজন</h3>${webCitations}` : ""}${result.web_search?.message ? `<p class="notice">${escapeHtml(result.web_search.message)}</p>` : ""}${result.disclaimer ? `<p class="notice">${escapeHtml(result.disclaimer)}</p>` : ""}</article>`;
+          return `<article class="turn"><h2>আপনি</h2><p class="question">${escapeHtml(message.query)}</p><h2>আইনসাথী</h2><p>${escapeHtml(result.message || "")}</p>${documentCitations ? `<h3>PDF থেকে সূত্র</h3>${documentCitations}` : ""}${sources ? `<h3>আপলোডকৃত উৎস</h3>${sources}` : ""}${steps ? `<h3>ধাপে ধাপে করণীয়</h3><ol>${steps}</ol>` : ""}${documents ? `<h3>প্রয়োজনীয় কাগজপত্র</h3><ul>${documents}</ul>` : ""}${citations ? `<h3>যাচাইকৃত আইনি সূত্র</h3><table><thead><tr><th>ধারা</th><th>শিরোনাম</th><th>বিধান</th></tr></thead><tbody>${citations}</tbody></table>` : ""}${statutes}${webCitations ? `<h3>সাধারণ ওয়েবের সূত্র · যাচাই প্রয়োজন</h3>${webCitations}` : ""}${result.web_search?.message && result.web_search.status !== "unavailable" ? `<p class="notice">${escapeHtml(result.web_search.message)}</p>` : ""}${result.disclaimer ? `<p class="notice">${escapeHtml(result.disclaimer)}</p>` : ""}</article>`;
         }).join("");
         printWindow.document.open();
         printWindow.document.write(`<!doctype html><html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>আইনসাথী — কথোপকথন</title><style>

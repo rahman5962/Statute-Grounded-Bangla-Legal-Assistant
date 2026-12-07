@@ -11,3 +11,4 @@ backend/data/legal_assistant.db
 
 .venv/
 .venv_old/
+.env.save
